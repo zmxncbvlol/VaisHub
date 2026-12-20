@@ -1,1393 +1,1769 @@
--- ========================================================
--- ⚙️ НАСТРОЙКИ СКРИПТА
--- ========================================================
-local HUB_NAME = "VaisHub"
-local HUB_VERSION = "v0.8 Beta"
-local IMAGE_URL = "https://i.imgur.com/8Q3z4Y4.png"
+--[[
+    BBS HUB  ·  ST : Blockade Battlefront
+    UI: Rayfield Gen2
+    Tabs: 자동 / 전투 / ESP / 플레이어 / 텔레포트 / 정보
+]]
 
--- ========================================================
--- 🌍 ПЕРЕВОДЫ И ЛОГИКА
--- ========================================================
-local VoteModesTranslated = {
-["Normal"] = {["한국어"]="보통", ["Русский"]="Обычный", ["English"]="Normal", ["Українська"]="Звичайний", ["Español"]="Normal", ["Deutsch"]="Normal", ["Français"]="Normal", ["Türkçe"]="Normal"},
-["Hard"] = {["한국어"]="어려움", ["Русский"]="Сложный", ["English"]="Hard", ["Українська"]="Складний", ["Español"]="Difícil", ["Deutsch"]="Schwer", ["Français"]="Difficile", ["Türkçe"]="Zor"},
-["VeryHard"] = {["한국어"]="매우 어려움", ["Русский"]="Очень сложный", ["English"]="Very Hard", ["Українська"]="Дуже складний", ["Español"]="Muy Difícil", ["Deutsch"]="Sehr Schwer", ["Français"]="Très Difficile", ["Türkçe"]="Çok Zor"},
-["Insane"] = {["한국어"]="광기", ["Русский"]="Безумный", ["English"]="Insane", ["Українська"]="Божевільний", ["Español"]="Demencial", ["Deutsch"]="Verrückt", ["Français"]="Insensé", ["Türkçe"]="Deli"},
-["Nightmare"] = {["한국어"]="악몽", ["Русский"]="Кошмар", ["English"]="Nightmare", ["Українська"]="Кошмар", ["Español"]="Pesadilla", ["Deutsch"]="Alptraum", ["Français"]="Cauchemar", ["Türkçe"]="Kabus"},
-["BossRush"] = {["한국어"]="보스 러시", ["Русский"]="Босс Раш", ["English"]="Boss Rush", ["Українська"]="Бос Раш", ["Español"]="Boss Rush", ["Deutsch"]="Boss-Ansturm", ["Français"]="Boss Rush", ["Türkçe"]="Boss Akını"},
-["ThunderStorm"] = {["한국어"]="폭풍우", ["Русский"]="Гроза", ["English"]="Thunderstorm", ["Українська"]="Гроза", ["Español"]="Tormenta", ["Deutsch"]="Gewitter", ["Français"]="Orage", ["Türkçe"]="Fırtına"},
-["Zombie"] = {["한국어"]="좀비", ["Русский"]="Зомби", ["English"]="Zombie", ["Українська"]="Зомбі", ["Español"]="Zombi", ["Deutsch"]="Zombie", ["Français"]="Zombie", ["Türkçe"]="Zombie"},
-["ZombieV2"] = {["한국어"]="좀비 V2", ["Русский"]="Зомби V2", ["English"]="Zombie V2", ["Українська"]="Зомбі V2", ["Español"]="Zombi V2", ["Deutsch"]="Zombie V2", ["Français"]="Zombie V2", ["Türkçe"]="Zombie V2"},
-["Christmas"] = {["한국어"]="크리스마스", ["Русский"]="Рождество", ["English"]="Christmas", ["Українська"]="Різдво", ["Español"]="Navidad", ["Deutsch"]="Weihnachten", ["Français"]="Noël", ["Türkçe"]="Noel"},
-["Hell"] = {["한국어"]="지옥", ["Русский"]="Ад", ["English"]="Hell", ["Українська"]="Пекло", ["Español"]="Infierno", ["Deutsch"]="Hölle", ["Français"]="Enfer", ["Türkçe"]="Cehennem"},
-["DarkDimension"] = {["한국어"]="어둠의 차원", ["Русский"]="Темное Измерение", ["English"]="Dark Dimension", ["Українська"]="Темний Вимір", ["Español"]="Dimensión Oscura", ["Deutsch"]="Dunkle Dimension", ["Français"]="Dimension Sombre", ["Türkçe"]="Karanlık Boyut"},
-["Astro"] = {["한국어"]="아스트로", ["Русский"]="Астро", ["English"]="Astro", ["Українська"]="Астро", ["Español"]="Astro", ["Deutsch"]="Astro", ["Français"]="Astro", ["Türkçe"]="Astro"},
-["AstroV2"] = {["한국어"]="아스트로 V2", ["Русский"]="Астро V2", ["English"]="Astro V2", ["Українська"]="Астро V2", ["Español"]="Astro V2", ["Deutsch"]="Astro V2", ["Français"]="Astro V2", ["Türkçe"]="Astro V2"},
-["BattleArmorAct1"] = {["한국어"]="배틀 아머 ACT 1", ["Русский"]="Боевая Броня Акт 1", ["English"]="Battle Armor Act 1", ["Українська"]="Бойова Броня Акт 1", ["Español"]="Armadura de Batalla Acto 1", ["Deutsch"]="Kampfpanzer Akt 1", ["Français"]="Armure de Combat Acte 1", ["Türkçe"]="Savaş Zırhı Bölüm 1"},
-["Soundwave"] = {["한국어"]="사운드웨이브", ["Русский"]="Звуковая Волна", ["English"]="Soundwave", ["Українська"]="Звукова Хвиля", ["Español"]="Onda Sonora", ["Deutsch"]="Schallwelle", ["Français"]="Onde Sonore", ["Türkçe"]="Ses Dalgası"},
-["Halloween"] = {["한국어"]="할로윈", ["Русский"]="Хэллоуин", ["English"]="Halloween", ["Українська"]="Гелловін", ["Español"]="Halloween", ["Deutsch"]="Halloween", ["Français"]="Halloween", ["Türkçe"]="Cadılar Bayramı"}
-}
-
-local Langs = {
-["한국어"] = {
-FarmT = "⚔️ 파밍", VisT = "👁️ 비주얼", SettT = "⚙️ 설정", VoteT = "🗳️ 투표",
-AFarm = "자동 파밍", AAtk = "자동 공격", AKill = "체력 0 자동화", ESP = "ESP 활성화", Bind = "키 바인드", Lang = "언어",
-AFK = "잠수 방지", AReady = "자동 준비", AVote = "자동 투표", KeySelector = "키 선택 ▼", AutoKeyTrigger = "자동 키",
-SpeedText = "이동 속도", ThemeText = "메뉴 테마", AlphaText = "투명도",
-KeyPrefix = " 키: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• 상태: 작동 중 🟢\n• 파밍 쿨타임 감소, 언어 업데이트 및 C 키 추가\n\n이용해 주셔서 감사합니다!"
-},
-["Русский"] = {
-FarmT = "⚔️ Фарм", VisT = "👁️ Визуалы", SettT = "⚙️ Настройки", VoteT = "🗳️ Голосование",
-AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", AKill = "АВТО СБРОС HP", ESP = "ВКЛЮЧИТЬ ESP", Bind = "КЛАВИША", Lang = "ЯЗЫК",
-AFK = "АНТИ-АФК", AReady = "АВТО ГОТОВНОСТЬ", AVote = "АВТО ГОЛОСОВАНИЕ", KeySelector = "ВЫБОР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
-SpeedText = "СКОРОСТЬ", ThemeText = "ТЕМА МЕНЮ", AlphaText = "ПРОЗРАЧНОСТЬ",
-KeyPrefix = " Клавиша: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Состояние: Работает 🟢\n• Было уменьшено кд фарма обновлен язык и добавлена клавиша C\n\nСпасибо за использование!"
-},
-["English"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Visuals", SettT = "⚙️ Settings", VoteT = "🗳️ Voting",
-AFarm = "AUTO FARM", AAtk = "AUTO ATTACK", AKill = "AUTO ZERO HP", ESP = "ENABLE ESP", Bind = "KEYBIND", Lang = "LANGUAGE",
-AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY SELECTOR ▼", AutoKeyTrigger = "AUTO KEY",
-SpeedText = "SPEED", ThemeText = "THEME", AlphaText = "TRANSPARENCY",
-KeyPrefix = " Key: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Working 🟢\n• Farm cooldown reduced, language updated, and C key added\n\nThank you for using!"
-},
-["Українська"] = {
-FarmT = "⚔️ Фарм", VisT = "👁️ Візуали", SettT = "⚙️ Налаштування", VoteT = "🗳️ Голосування",
-AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", AKill = "АВТО СКИД HP", ESP = "УВІМКНУТИ ESP", Bind = "КЛВІША", Lang = "МОВА",
-AFK = "АНТИ-AFK", AReady = "АВТО ГОТОВНІСТЬ", AVote = "АВТО ГОЛОСУВАННЯ", KeySelector = "ВИБІР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
-SpeedText = "ШВИДКІСТЬ", ThemeText = "ТЕМА", AlphaText = "ПРОЗОРИСТЬ",
-KeyPrefix = " Клавіша: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Статус: Працює 🟢\n• Зменшено кд фарму, оновлено мову та додано клавішу C\n\nДякуємо за використання!"
-},
-["Español"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Visuales", SettT = "⚙️ Ajustes", VoteT = "🗳️ Votación",
-AFarm = "AUTO FARM", AAtk = "AUTO ATAQUE", AKill = "AUTO HP 0", ESP = "ACTIVAR ESP", Bind = "TECLA", Lang = "IDIOMA",
-AFK = "ANTI-AFK", AReady = "AUTO LISTO", AVote = "AUTO VOTACIÓN", KeySelector = "SELECTOR DE TECLAS ▼", AutoKeyTrigger = "AUTO TECLA",
-SpeedText = "VELOCIDAD", ThemeText = "TEMA", AlphaText = "TRANSPARENCIA",
-KeyPrefix = " Tecla: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Estado: Funcionando 🟢\n• Enfriamiento de granja reducido, idioma actualizado y tecla C agregada\n\n¡Gracias por usarlo!"
-},
-["Deutsch"] = {
-FarmT = "⚔️ Farmen", VisT = "👁️ Visuelle", SettT = "⚙️ Einstellungen", VoteT = "🗳️ Abstimmung",
-AFarm = "AUTO FARM", AAtk = "AUTO ANGRIFF", AKill = "AUTO HP 0", ESP = "ESP AKTIVIEREN", Bind = "TASTE", Lang = "SPRACHE",
-AFK = "ANTI-AFK", AReady = "AUTO BEREIT", AVote = "AUTO ABSTIMMUNG", KeySelector = "TASTEN-AUSWAHL ▼", AutoKeyTrigger = "AUTO TASTE",
-SpeedText = "GESCHWINDIGKEIT", ThemeText = "THEMA", AlphaText = "TRANSPARENZ",
-KeyPrefix = " Taste: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Läuft 🟢\n• Farm-Abklingzeit reduziert, Sprache aktualisiert und C-Taste hinzugefügt\n\nDanke fürs Nutzen!"
-},
-["Français"] = {
-FarmT = "⚔️ Ferme", VisT = "👁️ Visuels", SettT = "⚙️ Réglages", VoteT = "🗳️ Vote",
-AFarm = "AUTO FARM", AAtk = "AUTO ATTAQUE", AKill = "AUTO HP 0", ESP = "ACTIVER ESP", Bind = "TOUCHE", Lang = "LANGUE",
-AFK = "ANTI-AFK", AReady = "AUTO PRÊT", AVote = "AUTO VOTE", KeySelector = "SÉLECTEUR DE TOUCHES ▼", AutoKeyTrigger = "AUTO TOUCHE",
-SpeedText = "VITESSE", ThemeText = "THÈME", AlphaText = "TRANSPARENCE",
-KeyPrefix = " Touche: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Statut: Actif 🟢\n• Recharge de ferme réduite, langue mise à jour et touche C ajoutée\n\nMerci !"
-},
-["Türkçe"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Görseller", SettT = "⚙️ Ayarlar", VoteT = "🗳️ Oylama",
-AFarm = "OTO FARM", AAtk = "OTO SALDIRI", AKill = "OTO 0 CAN", ESP = "ESP AÇ", Bind = "TUŞ ATAMASI", Lang = "DİL",
-AFK = "ANTI-AFK", AReady = "OTO HAZIR", AVote = "OTO OYLAMA", KeySelector = "TUŞ SEÇİCİ ▼", AutoKeyTrigger = "OTO TUŞ",
-SpeedText = "HIZ", ThemeText = "TEMA", AlphaText = "SAYDAMLIK",
-KeyPrefix = " Tuş: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Durum: Çalışıyor 🟢\n• Farm bekleme süresi azaltıldı, dil güncellendi ve C tuşu eklendi\n\nKullandığınız için teşekkürler!"
-}
-}
-
-local HeliSkipLabels = {
-["한국어"] = "헬리콥터 스킵",
-["Русский"] = "ПРОПУСК ВЕРТОЛЁТА",
-["English"] = "HELI SKIP",
-["Українська"] = "ПРОПУСК ГЕЛІКОПТЕРА",
-["Español"] = "SALTAR HELICÓPTERO",
-["Deutsch"] = "HUBSCHRAUBER SKIP",
-["Français"] = "SKIP HÉLICOPTÈRE",
-["Türkçe"] = "HELİKOPTER ATLA"
-}
-
--- Сервисы Roblox
-local UIS = game:GetService("UserInputService")
-local TS = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
-local VIM = game:GetService("VirtualInputManager")
-local VU = game:GetService("VirtualUser")
+local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
-local CoolPlr = game.Players.LocalPlayer
-local FactionModule = nil
-pcall(function() FactionModule = require(RS:FindFirstChild("FactionShared")) end)
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local TeleportService = game:GetService("TeleportService")
+local StatsService = game:GetService("Stats")
+local TweenService = game:GetService("TweenService")
+local VIM = game:GetService("VirtualInputManager")
 
--- Состояние логики
-local Turn, AttackTurn, AutoKillTurn, EspTurn, AfkTurn, AutoReadyTurn, AutoVoteTurn, AutoKeyTurn, AutoHeliSkipTurn = false, false, false, false, false, false, false, false, true
-local OpenKey = Enum.KeyCode.LeftAlt
-local CurrentLang = "한국어"
-local SelectedVoteMode = "Normal"
-local SelectedSpeed = 16
+local LP = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
 
--- Переменные автофарма (КД 0.2 секунды)
-local FarmDelay = 0.2
-local EnemyDetectedTime = 0
-local WaitingForFarm = false
-local AttackDebounce = false
+-- 이전 실행 정리 ------------------------------------------------------------
+if getgenv().__BBS_HUB and type(getgenv().__BBS_HUB) == "table" then
+    pcall(function() getgenv().__BBS_HUB.stop() end)
+end
 
-local SelectedKeys = {
-X = false, T = false, F = false, H = false, Y = false,
-G = false, v = false, B = false, Z = false, R = false,
-E = false, Q = false, U = false, C = false
+local Hub = {
+    conns = {},
+    flags = {},
+    targets = {},
+    esp = {},
+    drawings = {},
+    stopped = false,
 }
+getgenv().__BBS_HUB = Hub
 
-local keyButtonsMap = {}
-
-if CoolPlr.PlayerGui:FindFirstChild("BlockadeHub_Final") then
-CoolPlr.PlayerGui.BlockadeHub_Final:Destroy()
+local function track(c)
+    table.insert(Hub.conns, c)
+    return c
 end
 
-local Gui = Instance.new("ScreenGui", CoolPlr.PlayerGui)
-Gui.Name = "BlockadeHub_Final"
-Gui.ResetOnSpawn = false
-Gui.IgnoreGuiInset = true
-Gui.DisplayOrder = 999999
+-- 공용 헬퍼 -----------------------------------------------------------------
+local function getChar()
+    local ch = LP.Character
+    if ch and ch:FindFirstChildOfClass("Humanoid") then return ch end
+    return nil
+end
 
-local function getAsset(url)
-local success, result = pcall(function()
-local filename = "blockade_splash.png"
-if isfile and isfile(filename) then
-return getcustomasset(filename)
-elseif writefile and getcustomasset then
-local data = game:HttpGet(url)
-if data then
-writefile(filename, data)
-return getcustomasset(filename)
+local function getHRP()
+    local ch = getChar()
+    return ch and ch:FindFirstChild("HumanoidRootPart")
 end
+
+local function getHumanoid()
+    local ch = getChar()
+    return ch and ch:FindFirstChildOfClass("Humanoid")
 end
-return "rbxassetid://13861514339"
+
+local function isEnemyModel(model)
+    if not model or model == LP.Character then return false end
+    if Players:GetPlayerFromCharacter(model) then return false end
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return false end
+    local parent = model.Parent
+    if not parent then return false end
+    if parent == workspace then return true end
+    if parent.Name == "Living" or parent.Name == "AstroBodys" or parent.Name == "Toilet" then return true end
+    return false
+end
+
+local function collectTargets()
+    local list = {}
+    local function push(model)
+        if isEnemyModel(model) then
+            local hum = model:FindFirstChildOfClass("Humanoid")
+            local root = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Head")
+            if hum and root then
+                table.insert(list, { model = model, hum = hum, root = root })
+            end
+        end
+    end
+    local living = workspace:FindFirstChild("Living")
+    if living then
+        for _, c in ipairs(living:GetChildren()) do push(c) end
+    end
+    for _, c in ipairs(workspace:GetChildren()) do
+        if c:IsA("Model") then push(c) end
+    end
+    return list
+end
+
+-- Rayfield ------------------------------------------------------------------
+local okLoad, Rayfield = pcall(function()
+    return loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 end)
-if success and result then return result end
-return "rbxassetid://13861514339"
+if not okLoad or not Rayfield then
+    return warn("Rayfield Gen2 로드 실패: " .. tostring(Rayfield))
 end
 
-local function makeDraggable(frame, parentFrame)
-local dragging = false
-local dragInput, dragStart, startPos
-
-frame.InputBegan:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-dragging = true
-dragStart = input.Position
-startPos = parentFrame.Position
-
-input.Changed:Connect(function()
-if input.UserInputState == Enum.UserInputState.End then
-dragging = false
-end
-end)
-end
-end)
-
-frame.InputChanged:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-dragInput = input
-end
-end)
-
-UIS.InputChanged:Connect(function(input)
-if input == dragInput and dragging then
-local delta = input.Position - dragStart
-local viewport = workspace.CurrentCamera.ViewportSize
-
-local newX = startPos.X.Offset + delta.X
-local newY = startPos.Y.Offset + delta.Y
-
-local maxX = viewport.X - parentFrame.AbsoluteSize.X
-local maxY = viewport.Y - parentFrame.AbsoluteSize.Y
-
-newX = math.clamp(newX, 0, maxX)
-newY = math.clamp(newY, 0, maxY)
-
-parentFrame.Position = UDim2.new(0, newX, 0, newY)
-end
-end)
-end
-
-for _, v in pairs(getconnections(CoolPlr.Idled)) do v:Disable() end
-
-task.spawn(function()
-while task.wait(25) do
-if AfkTurn then
-pcall(function()
-local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
-local cam = workspace.CurrentCamera
-VU:CaptureController()
-VU:MouseMoveEvent(Vector2.new(200, 200), cam.CFrame)
-if hrp then
-local oldCF = hrp.CFrame
-hrp.CFrame = oldCF * CFrame.new(0.1, 0, 0.1)
-task.wait(0.1)
-hrp.CFrame = oldCF
-end
-VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
-end)
-end
-end
-end)
-
--- 1초마다 반복: AutoKillTurn 활성화 시 workspace.Living.Btsw213F.Humanoid 체력이 15 이하면 Health = 0 실행
-task.spawn(function()
-while task.wait(1) do
-if AutoKillTurn then
-pcall(function()
-local liv = workspace:FindFirstChild("Living")
-local target = liv and liv:FindFirstChild("Btsw213F")
-local hum = target and target:FindFirstChild("Humanoid")
-if hum and hum.Health > 0 and hum.Health <= 15 then
-hum.Health = 0
-end
-end)
-end
-end
-end)
-
--- ========================================================
--- 투표 수정: 게임은 Vote:FireServer(모드이름 string) 을 기대함.
--- 실제 투표 UI는 Play.Main(라운드 전) 과 Play.VoteScreen.Panel.Cards(라운드 중).
--- 0.01초 스팸을 없애고 0.75초 디바운스 + UI 가시성 확인으로 고침.
--- ========================================================
-local VoteFireInterval = 0.75
-local lastVoteFire = 0
-local voteRemoteRef = RS:FindFirstChild("Vote")
-
-task.spawn(function()
-while true do
-task.wait(0.1)
-if AutoVoteTurn and type(SelectedVoteMode) == "string" and SelectedVoteMode ~= "" then
-if tick() - lastVoteFire >= VoteFireInterval then
-pcall(function()
-local play = CoolPlr.PlayerGui:FindFirstChild("Play")
-if not play then return end
-
-local isVotingPhase = false
-local main = play:FindFirstChild("Main")
-if main and main.Visible and main:FindFirstChild(SelectedVoteMode) then
-isVotingPhase = true
-end
-local voteScreen = play:FindFirstChild("VoteScreen")
-if not isVotingPhase and voteScreen and voteScreen.Visible then
-local panel = voteScreen:FindFirstChild("Panel")
-local cards = panel and panel:FindFirstChild("Cards")
-if cards and cards:FindFirstChild(SelectedVoteMode) then
-isVotingPhase = true
-end
-end
-if not isVotingPhase then return end
-
-voteRemoteRef = voteRemoteRef or RS:FindFirstChild("Vote")
-if voteRemoteRef then
-voteRemoteRef:FireServer(SelectedVoteMode)
-lastVoteFire = tick()
-end
-end)
-end
-end
-end
-end)
-
--- 게임 투표 카드를 세로로 고정: 기본 가로 레이아웃은 새 모드 3개를 화면 밖으로 밀어냄.
--- 게임의 layoutCards()가 크기를 되돌리므로 0.15초마다 다시 적용.
-task.spawn(function()
-local appliedOnce = false
-while true do
-pcall(function()
-local play = CoolPlr.PlayerGui:FindFirstChild("Play")
-local voteScreen = play and play:FindFirstChild("VoteScreen")
-local panel = voteScreen and voteScreen:FindFirstChild("Panel")
-local cards = panel and panel:FindFirstChild("Cards")
-if not cards then return end
-local layout = cards:FindFirstChildOfClass("UIListLayout")
-if not layout then return end
-
-layout.FillDirection = Enum.FillDirection.Vertical
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layout.VerticalAlignment = Enum.VerticalAlignment.Top
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Padding = UDim.new(0, 8)
-
-cards.ScrollingDirection = Enum.ScrollingDirection.Y
-cards.AutomaticCanvasSize = Enum.AutomaticSize.Y
-cards.CanvasSize = UDim2.fromOffset(0, 0)
-if not appliedOnce then
-cards.CanvasPosition = Vector2.new(0, 0)
-appliedOnce = true
-end
-
-for _, card in ipairs(cards:GetChildren()) do
-if card:IsA("ImageButton") then
-card.Size = UDim2.new(1, -16, 0, 128)
-end
-end
-for _, name in ipairs({"LeftArrow", "RightArrow", "LeftFade", "RightFade"}) do
-local overlay = panel:FindFirstChild(name)
-if overlay and overlay:IsA("GuiObject") then overlay.Visible = false end
-end
-end)
-task.wait(0.15)
-end
-end)
-
--- 헬리콥터 컷신 자동 스킵: 게임의 "skip heli" ScreenGui가 켜지는 순간
--- ReplicatedStorage.SkipHelicopter:FireServer() 를 게임 버튼과 같은 경로로 호출.
--- cutscene당 최대 3회까지만 재시도하고, GUI가 꺼지면 카운터 리셋.
-local heliSkipRemote = RS:FindFirstChild("SkipHelicopter")
-
-local function findHeliGui()
-local pg = CoolPlr:FindFirstChild("PlayerGui")
-if not pg then return nil end
-local direct = pg:FindFirstChild("skip heli")
-if direct and direct:IsA("ScreenGui") then return direct end
-for _, obj in ipairs(pg:GetChildren()) do
-if obj:IsA("ScreenGui") then
-local n = obj.Name:lower()
-if n:find("skip") and n:find("heli") then return obj end
-end
-end
-return nil
-end
-
-task.spawn(function()
-local lastFire = 0
-local fireCount = 0
-local wasEnabled = false
-while true do
-task.wait(0.1)
-if AutoHeliSkipTurn then
-pcall(function()
-local sf = CoolPlr:FindFirstChild("SettingFolder")
-local b = sf and sf:FindFirstChild("AutoSkipHelicopter")
-if b and b:IsA("BoolValue") and not b.Value then b.Value = true end
-local dataFolder = CoolPlr:FindFirstChild("_Data")
-local settings = dataFolder and dataFolder:FindFirstChild("Settings")
-local b2 = settings and settings:FindFirstChild("AutoSkipHelicopter")
-if b2 and b2:IsA("BoolValue") and not b2.Value then b2.Value = true end
-end)
-
-local gui = findHeliGui()
-local enabled = gui ~= nil and gui.Enabled == true
-
-if enabled then
-if not wasEnabled then fireCount = 0 end
-if fireCount < 3 and tick() - lastFire >= 0.6 then
-lastFire = tick()
-fireCount = fireCount + 1
-pcall(function()
-if not heliSkipRemote or not heliSkipRemote:IsDescendantOf(RS) then
-heliSkipRemote = RS:FindFirstChild("SkipHelicopter")
-end
-if heliSkipRemote then
-heliSkipRemote:FireServer()
-elseif gui then
-local btn = gui:FindFirstChild("TextButton")
-if btn and btn:IsA("TextButton") then btn:Activate() end
-end
-end)
-end
-else
-fireCount = 0
-end
-wasEnabled = enabled
-else
-fireCount = 0
-wasEnabled = false
-end
-end
-end)
-
-local cachedZone = nil
-task.spawn(function()
-while true do
-task.wait(2)
-if AutoReadyTurn and (not cachedZone or not cachedZone:IsDescendantOf(workspace)) then
-cachedZone = nil
-local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
-local targetFolder = maps or workspace
-for _, v in pairs(targetFolder:GetChildren()) do
-if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
-cachedZone = v; break
-end
-end
-if not cachedZone then
-for _, v in pairs(workspace:GetDescendants()) do
-if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
-cachedZone = v; break
-end
-end
-end
-end
-end
-end)
-
-task.spawn(function()
-while true do
-task.wait(0.3)
-if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) then
-local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
-if hrp then
-if (cachedZone.Position - hrp.Position).Magnitude <= 150 then
-task.wait(5)
-if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") then
-local currentHrp = CoolPlr.Character.HumanoidRootPart
-local angle = math.random() * math.pi * 2
-local offset = math.random() * 3
-currentHrp.CFrame = CFrame.new(cachedZone.Position + Vector3.new(math.cos(angle)*offset, 3, math.sin(angle)*offset))
-task.wait(4)
-end
-end
-end
-end
-end
-end)
-
--- ========================================================
--- 입력 유틸: Heartbeat에서 빼내 전용 스레드로 전송
--- ========================================================
-local function viewportCenter()
-local cam = workspace.CurrentCamera
-local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-return vp.X / 2, vp.Y / 2
-end
-
-local function holdKey(keyName, holdTime)
-local code = Enum.KeyCode[tostring(keyName):upper()]
-if not code then return end
-VIM:SendKeyEvent(true, code, false, game)
-task.wait(holdTime or 0.09)
-VIM:SendKeyEvent(false, code, false, game)
-end
-
-local function leftClickAt(x, y, holdTime)
-VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
-task.wait(holdTime or 0.09)
-VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
-end
-
--- 평타: 0.22초 간격, 화면 중앙 클릭
-task.spawn(function()
-while task.wait(0.22) do
-if AttackTurn then
-local x, y = viewportCenter()
-leftClickAt(x, y)
-end
-end
-end)
-
--- 스킬이 키가 아니라 화면 버튼이면 우선 클릭, 없으면 키 전송
-local function clickGuiKeyButton(keyName)
-local roots = {
-CoolPlr.PlayerGui:FindFirstChild("Play"),
-CoolPlr.PlayerGui:FindFirstChild("Main")
-}
-for _, root in ipairs(roots) do
-if root then
-for _, obj in ipairs(root:GetDescendants()) do
-if obj:IsA("GuiButton") and obj.Visible
-and obj.Name:lower() == tostring(keyName):lower() then
-local p = obj.AbsolutePosition + obj.AbsoluteSize / 2
-leftClickAt(p.X, p.Y, 0.06)
-return true
-end
-end
-end
-end
-return false
-end
-
--- 스킬: 키마다 개별 쿨타임, 한 틱에 한 키만(동시 입력 방지)
-task.spawn(function()
-local nextAt = {}
-while task.wait(0.05) do
-if AutoKeyTurn then
-for keyName, enabled in pairs(SelectedKeys) do
-if enabled and tick() >= (nextAt[keyName] or 0) then
-nextAt[keyName] = tick() + 0.35
-if not clickGuiKeyButton(keyName) then
-holdKey(keyName, 0.09)
-end
-break
-end
-end
-end
-end
-end)
-
-local function applyESP(model)
-if not model:FindFirstChild("EspHighlight") then
-local hl = Instance.new("Highlight")
-hl.Name = "EspHighlight"; hl.Parent = model
-hl.FillColor = Color3.fromRGB(255, 0, 0); hl.OutlineColor = Color3.new(1, 1, 1)
-hl.FillTransparency = 0.5; hl.OutlineTransparency = 0; hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-end
-end
-
-task.spawn(function()
-while task.wait(1) do
-if EspTurn then
-for _, obj in pairs(workspace:GetDescendants()) do
-if obj:IsA("Model") and obj.Name:lower():find("skibidi") then
-applyESP(obj)
-end
-end
-else
-for _, obj in pairs(workspace:GetDescendants()) do
-local hl = obj:FindFirstChild("EspHighlight")
-if hl then hl:Destroy() end
-end
-end
-end
-end)
-
--- Экран выбора языка с эпичной анимацией взрыва/раширения
-local SplashOverlay = Instance.new("Frame", Gui)
-SplashOverlay.Size = UDim2.new(1, 0, 1, 0)
-SplashOverlay.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
-SplashOverlay.BackgroundTransparency = 0.1
-SplashOverlay.ZIndex = 100
-
-local ImageFrame = Instance.new("ImageLabel", SplashOverlay)
-ImageFrame.Size = UDim2.new(0, 420, 0, 310)
-ImageFrame.Position = UDim2.new(0.5, -210, 0.5, -155)
-ImageFrame.BackgroundTransparency = 1
-ImageFrame.Image = getAsset(IMAGE_URL)
-ImageFrame.ScaleType = Enum.ScaleType.Fit
-ImageFrame.ZIndex = 101
-
-local QuestionText = Instance.new("TextLabel", ImageFrame)
-QuestionText.Size = UDim2.new(1, 0, 0, 60)
-QuestionText.Position = UDim2.new(0, 0, 0, 0)
-QuestionText.BackgroundTransparency = 1
-QuestionText.Text = "WHICH ONE WILL YOU CHOOSE?\nWHO ARE YOU, WARRIOR?"
-QuestionText.TextColor3 = Color3.fromRGB(245, 245, 255)
-QuestionText.Font = Enum.Font.GothamBold
-QuestionText.TextSize = 13
-QuestionText.ZIndex = 102
-
-local BlueBtn = Instance.new("TextButton", SplashOverlay)
-BlueBtn.Size = UDim2.new(0, 150, 0, 70)
-BlueBtn.Position = UDim2.new(0.5, -230, 0.5, 40)
-BlueBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 220)
-BlueBtn.BackgroundTransparency = 0.2
-BlueBtn.Text = "🇰🇷 한국어"
-BlueBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-BlueBtn.Font = Enum.Font.GothamBold
-BlueBtn.TextSize = 14
-BlueBtn.ZIndex = 103
-Instance.new("UICorner", BlueBtn).CornerRadius = UDim.new(0, 12)
-local BlueStroke = Instance.new("UIStroke", BlueBtn)
-BlueStroke.Color = Color3.fromRGB(0, 210, 255)
-BlueStroke.Thickness = 1.5
-
-local RedBtn = Instance.new("TextButton", SplashOverlay)
-RedBtn.Size = UDim2.new(0, 150, 0, 70)
-RedBtn.Position = UDim2.new(0.5, 80, 0.5, 40)
-RedBtn.BackgroundColor3 = Color3.fromRGB(220, 40, 60)
-RedBtn.BackgroundTransparency = 0.2
-RedBtn.Text = "🇬🇧 ENGLISH"
-RedBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-RedBtn.Font = Enum.Font.GothamBold
-RedBtn.TextSize = 14
-RedBtn.ZIndex = 103
-Instance.new("UICorner", RedBtn).CornerRadius = UDim.new(0, 12)
-local RedStroke = Instance.new("UIStroke", RedBtn)
-RedStroke.Color = Color3.fromRGB(255, 100, 120)
-RedStroke.Thickness = 1.5
-
--- Главный интерфейс
-local Main = Instance.new("Frame", Gui)
-Main.Size = UDim2.new(0, 530, 0, 380)
-Main.Position = UDim2.new(0.5, -265, 0.5, -190)
-Main.BackgroundColor3 = Color3.fromRGB(13, 14, 18)
-Main.BackgroundTransparency = 0
-Main.ClipsDescendants = false
-Main.Visible = false
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 16)
-
-local MainStroke = Instance.new("UIStroke", Main)
-MainStroke.Color = Color3.fromRGB(35, 38, 52)
-MainStroke.Thickness = 1.5
-
-makeDraggable(Main, Main)
-
-local MainGradient = Instance.new("UIGradient", Main)
-MainGradient.Color = ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 22, 32)),
-ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 15, 20)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 11, 14))
+local window = Rayfield:CreateWindow({
+    name = "BBS Hub",
+    subtitle = "ST : Blockade Battlefront",
+    sidebarLayout = true,
+    configuration = {
+        autoSave = true,
+        autoLoad = true,
+        fileName = "BBS_Hub_Config",
+    },
 })
-MainGradient.Rotation = 60
 
-local OpenBtn = Instance.new("TextButton", Gui)
-OpenBtn.Size = UDim2.new(0, 220, 0, 32)
-OpenBtn.Position = UDim2.new(0.5, -110, 0, 12)
-OpenBtn.BackgroundColor3 = Color3.fromRGB(15, 17, 24)
-OpenBtn.BackgroundTransparency = 0.15
-OpenBtn.Text = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")"
-OpenBtn.TextColor3 = Color3.fromRGB(235, 240, 255)
-OpenBtn.Font = Enum.Font.GothamBold
-OpenBtn.TextSize = 13
-OpenBtn.Visible = false
-Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1, 0)
+-- 상태 저장 ----------------------------------------------------------------
+local S = Hub.flags
 
-local OpenStroke = Instance.new("UIStroke", OpenBtn)
-OpenStroke.Color = Color3.fromRGB(0, 180, 255)
-OpenStroke.Thickness = 1.5
-OpenStroke.Transparency = 0.3
-
-makeDraggable(OpenBtn, OpenBtn)
-
-local TopBar = Instance.new("Frame", Main)
-TopBar.Size = UDim2.new(1, 0, 0, 48)
-TopBar.BackgroundTransparency = 1
-
-local Logo = Instance.new("TextLabel", TopBar)
-Logo.Size = UDim2.new(0, 32, 0, 32)
-Logo.Position = UDim2.new(0, 14, 0, 8)
-Logo.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
-Logo.Text = "⚡"
-Logo.TextColor3 = Color3.fromRGB(255, 255, 255)
-Logo.Font = Enum.Font.GothamBold
-Logo.TextSize = 16
-Instance.new("UICorner", Logo).CornerRadius = UDim.new(0, 8)
-
-local HubTitle = Instance.new("TextLabel", TopBar)
-HubTitle.Size = UDim2.new(0, 300, 1, 0)
-HubTitle.Position = UDim2.new(0, 54, 0, 0)
-HubTitle.BackgroundTransparency = 1
-HubTitle.Text = HUB_NAME .. " (" .. HUB_VERSION .. ")"
-HubTitle.TextColor3 = Color3.fromRGB(245, 245, 255)
-HubTitle.Font = Enum.Font.GothamBold
-HubTitle.TextSize = 13
-HubTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local CloseBtn = Instance.new("TextButton", TopBar)
-CloseBtn.Size = UDim2.new(0, 28, 0, 28)
-CloseBtn.Position = UDim2.new(1, -38, 0, 10)
-CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 55, 75)
-CloseBtn.BackgroundTransparency = 0.85
-CloseBtn.Text = "X"
-CloseBtn.TextColor3 = Color3.fromRGB(255, 90, 105)
-CloseBtn.Font = Enum.Font.SourceSansBold
-CloseBtn.TextSize = 15
-Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 8)
-
-local Sep = Instance.new("Frame", Main)
-Sep.Size = UDim2.new(1, -28, 0, 2)
-Sep.Position = UDim2.new(0, 14, 0, 52)
-Sep.BackgroundColor3 = Color3.fromRGB(0, 80, 255)
-Sep.BorderSizePixel = 0
-Instance.new("UICorner", Sep).CornerRadius = UDim.new(1, 0)
-
--- Система тем
-local CurrentTheme = "Синяя"
-local activeThemeColor = Color3.fromRGB(0, 140, 220)
-local activeThemeCyan = Color3.fromRGB(0, 210, 255)
-
-local InfoStrokeGlobalRef = nil
-local ActiveTabIndicatorRef = nil
-local IndicatorStrokeRef = nil
-local allStyledButtons = {}
-local allStyledStrokes = {}
-local allScrollFrames = {}
-
-local function updateThemeColors()
-if CurrentTheme == "Зеленая" then
-activeThemeColor = Color3.fromRGB(0, 180, 80)
-activeThemeCyan = Color3.fromRGB(50, 255, 120)
-elseif CurrentTheme == "Фиолетовая" then
-activeThemeColor = Color3.fromRGB(130, 40, 220)
-activeThemeCyan = Color3.fromRGB(190, 100, 255)
-else
-activeThemeColor = Color3.fromRGB(0, 140, 220)
-activeThemeCyan = Color3.fromRGB(0, 210, 255)
+-- 잠수 올인원(autoQuest)이 켜지면 개별 토글과 상관없이 아래 기능을 강제로 켠다.
+local function feature(key)
+    return S.autoQuest == true or S[key] == true
 end
 
-Sep.BackgroundColor3 = activeThemeColor
-OpenStroke.Color = activeThemeCyan
-Logo.BackgroundColor3 = activeThemeColor
-
-if ActiveTabIndicatorRef then ActiveTabIndicatorRef.BackgroundColor3 = activeThemeColor end
-if IndicatorStrokeRef then IndicatorStrokeRef.Color = activeThemeCyan end
-if InfoStrokeGlobalRef then InfoStrokeGlobalRef.Color = activeThemeCyan end
-
-for _, scroll in ipairs(allScrollFrames) do scroll.ScrollBarImageColor3 = activeThemeCyan end
-for _, btn in ipairs(allStyledButtons) do
-if btn:GetAttribute("IsActive") then btn.BackgroundColor3 = activeThemeColor end
-end
+-- 보상 자동 수령은 기본 ON (autoClaim == nil 을 켜짐으로 취급)
+local function claimOn()
+    return S.autoQuest == true or S.autoClaim ~= false
 end
 
-local clock = 0
-RunService.Heartbeat:Connect(function(dt)
-clock = clock + dt * 2
-local alpha = (math.sin(clock) + 1) / 2
-Sep.BackgroundColor3 = activeThemeColor:Lerp(activeThemeCyan, alpha)
+-- Rayfield UI 갱신 헬퍼: 한 항목이 실패해도 루프가 죽지 않게 pcall.
+local uiDebug = { statOk = 0, statErr = 0, textOk = 0, textErr = 0, lastErr = nil, lastTextErr = nil }
+Hub._uiDebug = uiDebug
 
--- Логика автофарма
-if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
-local t = nil; local liv = workspace:FindFirstChild("Living")
-if liv then
-local myChar = CoolPlr.Character
-for _, m in pairs(liv:GetChildren()) do
-if m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 then
-local isEnemy = false
-if FactionModule and FactionModule.IsEnemy then
-pcall(function()
-isEnemy = FactionModule.IsEnemy({Player = myChar, Target = m}) == true
-end)
-end
-if isEnemy or m:FindFirstChild("AI") then
-t = m
-break
-end
-end
-end
+local function statSet(stat, value)
+    if type(value) ~= "number" or value ~= value then return end
+    local ok, err = pcall(function() stat:Set(value) end)
+    if ok then
+        uiDebug.statOk += 1
+    else
+        uiDebug.statErr += 1
+        uiDebug.lastErr = tostring(err)
+    end
 end
 
-if t and t:FindFirstChild("HumanoidRootPart") then
-if not WaitingForFarm then
-WaitingForFarm = true
-EnemyDetectedTime = tick()
-end
-if tick() - EnemyDetectedTime >= FarmDelay then
-CoolPlr.Character.HumanoidRootPart.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
-end
-else
-WaitingForFarm = false
-end
-else
-WaitingForFarm = false
-end
-end)
-
-local Sidebar = Instance.new("Frame", Main)
-Sidebar.Size = UDim2.new(0, 135, 1, -64)
-Sidebar.Position = UDim2.new(0, 14, 0, 60)
-Sidebar.BackgroundTransparency = 1
-Sidebar.ClipsDescendants = false
-Sidebar.ZIndex = 5
-
-local ContentFolder = Instance.new("Frame", Main)
-ContentFolder.Size = UDim2.new(1, -173, 1, -64)
-ContentFolder.Position = UDim2.new(0, 158, 0, 60)
-ContentFolder.BackgroundTransparency = 1
-ContentFolder.ClipsDescendants = true
-ContentFolder.ZIndex = 5
-
-local ActiveTabIndicator = Instance.new("Frame", Sidebar)
-ActiveTabIndicator.Size = UDim2.new(1, 0, 0, 34)
-ActiveTabIndicator.Position = UDim2.new(0, 0, 0, 0)
-ActiveTabIndicator.BackgroundColor3 = Color3.fromRGB(0, 150, 230)
-ActiveTabIndicator.ZIndex = 1
-ActiveTabIndicatorRef = ActiveTabIndicator
-Instance.new("UICorner", ActiveTabIndicator).CornerRadius = UDim.new(0, 9)
-
-local IndicatorStroke = Instance.new("UIStroke", ActiveTabIndicator)
-IndicatorStroke.Color = Color3.fromRGB(0, 210, 255)
-IndicatorStroke.Thickness = 1.2
-IndicatorStroke.Transparency = 0.3
-IndicatorStrokeRef = IndicatorStroke
-
-local tabs = {}
-local tabPages = {}
-local tabButtonsList = {}
-local currentActiveBtn = nil
-local isAnimating = false
-
-local function createPage(key, isSettings)
-local page = Instance.new("ScrollingFrame", ContentFolder)
-page.ScrollingEnabled = true
-page.ScrollBarThickness = 2
-page.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
-table.insert(allScrollFrames, page)
-
-local list = Instance.new("UIListLayout", page)
-list.Padding = UDim.new(0, 8)
-list.SortOrder = Enum.SortOrder.LayoutOrder
-
-list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-page.CanvasSize = UDim2.new(0, 0, 0, list.AbsoluteContentSize.Y + 40)
-end)
-
-page.Size = UDim2.new(1, 0, 1, 0)
-page.BackgroundTransparency = 1
-page.Visible = false
-page.ClipsDescendants = false
-page.ZIndex = 6
-
-tabPages[key] = page
-return page
+local function textSet(obj, text)
+    if type(text) ~= "string" then text = tostring(text) end
+    local ok, err = pcall(function() obj:Set(text) end)
+    if ok then
+        uiDebug.textOk += 1
+    else
+        uiDebug.textErr += 1
+        uiDebug.lastTextErr = tostring(err)
+    end
 end
 
-local function animateLiquidTo(targetButton, key)
-if currentActiveBtn == targetButton or isAnimating then return end
-isAnimating = true
-currentActiveBtn = targetButton
+local mouseOverGui
 
-for k, p in pairs(tabPages) do p.Visible = (k == key) end
-
-for _, btn in ipairs(tabs) do
-local isCurrent = (btn == targetButton)
-TS:Create(btn, TweenInfo.new(0.25), {
-TextColor3 = isCurrent and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(130, 135, 155)
-}):Play()
+-- 평타: 게임 M1Script가 마우스 클릭 시 보내는 것과 같은 LMB 리모트를 직접 전송 --
+local function fireM1()
+    local ch = getChar()
+    if not ch then return false end
+    if ch:FindFirstChild("UpingMech") or ch:FindFirstChildOfClass("Tool") then return false end
+    local cf = ch:FindFirstChild("CooldownFolder")
+    if not cf or not cf:FindFirstChild("ActiveM1") then return false end
+    local lmbActive = cf:FindFirstChild("LMBActive")
+    if (lmbActive and lmbActive.Value == true) or cf.ActiveM1.Value == true then return false end
+    local chief = LP.PlayerGui:FindFirstChild("ForChiefScientist")
+    if chief and chief.Enabled then return false end
+    local lmb = RS:FindFirstChild("LMB")
+    if not lmb then return false end
+    lmb:FireServer()
+    return true
 end
 
-local targetY = targetButton.Position.Y.Offset
+local function doM1()
+    if S.directM1 ~= false then
+        return fireM1()
+    end
+    if S.guiSafe ~= false and mouseOverGui and mouseOverGui() then return false end
+    if mouse1click then
+        pcall(mouse1click)
+        return true
+    end
+    return false
+end
 
-TS:Create(ActiveTabIndicator, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-Size = UDim2.new(0.65, 0, 0, 38),
-Position = UDim2.new(0.175, 0, 0, ActiveTabIndicator.Position.Y.Offset - 2)
-}):Play()
+Hub.fireM1 = fireM1
+Hub.doM1 = doM1
 
-task.wait(0.08)
+-- 자동 ----------------------------------------------------------------------
+local autoTab = window:CreateTab({ name = "자동", icon = 93364949241311 })
+autoTab:CreateSection({ name = "라운드" })
 
-TS:Create(ActiveTabIndicator, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-Position = UDim2.new(0.175, 0, 0, targetY - 2)
-}):Play()
-
-task.wait(0.12)
-
-local expandTween = TS:Create(ActiveTabIndicator, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-Size = UDim2.new(1, 0, 0, 34),
-Position = UDim2.new(0, 0, 0, targetY)
+autoTab:CreateToggle({
+    name = "자동 레디",
+    description = "매 3초 GetReadyRemote(\"1\", true). ChrGUI가 열리면 \"2\"도 전송.",
+    value = false,
+    callback = function(v)
+        S.autoReady = v
+    end,
 })
-expandTween:Play()
 
-expandTween.Completed:Connect(function() isAnimating = false end)
-end
+autoTab:CreateToggle({
+    name = "자동 스킵 웨이브",
+    description = "게임 자체 설정(SetSettingAutoSkipWave)을 켠다.",
+    value = false,
+    callback = function(v)
+        S.autoSkip = v
+        pcall(function()
+            RS.SetSettingAutoSkipWave:FireServer(v)
+        end)
+    end,
+})
 
-local function createTab(key, index, isSettings)
-local tab = Instance.new("TextButton", Sidebar)
-tab.Size = UDim2.new(1, 0, 0, 34)
-tab.BackgroundTransparency = 1
-tab.TextColor3 = (index == 1) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(130, 135, 155)
-tab.Font = Enum.Font.GothamSemibold
-tab.TextSize = 12
-tab.ZIndex = 7
+autoTab:CreateButton({
+    name = "지금 바로 웨이브 스킵",
+    callback = function()
+        pcall(function() RS.SkipWave:FireServer() end)
+        window:Toast({ title = "스킵 전송", content = "SkipWave:FireServer()" })
+    end,
+})
 
-local posY = (index - 1) * 40
-tab.Position = UDim2.new(0, 0, 0, posY)
+autoTab:CreateSection({ name = "투표" })
 
-local page = createPage(key, isSettings)
+local voteRaw = {}
 
-if index == 1 then
-currentActiveBtn = tab
-ActiveTabIndicator.Position = UDim2.new(0, 0, 0, posY)
-page.Visible = true
-end
-
-table.insert(tabs, tab)
-tabButtonsList[key] = tab
-
-tab.MouseButton1Click:Connect(function() animateLiquidTo(tab, key) end)
-return page
-end
-
-local infoPage = createTab("tabInfo", 1, false)
-local farmPage = createTab("tabFarm", 2, false)
-local visualPage = createTab("tabVisuals", 3, false)
-local votePage = createTab("tabVote", 4, false)
-local settingsPage = createTab("tabSettings", 5, true)
-
-local InfoBox = Instance.new("Frame", infoPage)
-InfoBox.Size = UDim2.new(1, -6, 0, 185)
-InfoBox.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-InfoBox.ZIndex = 6
-Instance.new("UICorner", InfoBox).CornerRadius = UDim.new(0, 12)
-local InfoStroke = Instance.new("UIStroke", InfoBox)
-InfoStroke.Color = Color3.fromRGB(0, 180, 255)
-InfoStroke.Thickness = 1.2
-InfoStroke.Transparency = 0.4
-InfoStrokeGlobalRef = InfoStroke
-
-local InfoTextLabel = Instance.new("TextLabel", InfoBox)
-InfoTextLabel.Size = UDim2.new(1, -24, 1, -24)
-InfoTextLabel.Position = UDim2.new(0, 12, 0, 12)
-InfoTextLabel.BackgroundTransparency = 1
-InfoTextLabel.TextColor3 = Color3.fromRGB(215, 225, 245)
-InfoTextLabel.Font = Enum.Font.GothamMedium
-InfoTextLabel.TextSize = 13
-InfoTextLabel.ZIndex = 7
-InfoTextLabel.TextXAlignment = Enum.TextXAlignment.Left
-InfoTextLabel.TextYAlignment = Enum.TextYAlignment.Top
-InfoTextLabel.TextWrapped = true
-
-local function createStyledBtn(parent)
-local b = Instance.new("TextButton", parent)
-b.Size = UDim2.new(1, -6, 0, 40)
-b.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-b.TextColor3 = Color3.fromRGB(190, 195, 210)
-b.Font = Enum.Font.GothamSemibold
-b.TextSize = 13
-b.ZIndex = 8
-b.TextXAlignment = Enum.TextXAlignment.Left
-b:SetAttribute("IsActive", false)
-
-table.insert(allStyledButtons, b)
-
-Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
-local str = Instance.new("UIStroke", b)
-str.Color = Color3.fromRGB(35, 38, 52)
-str.Thickness = 1
-table.insert(allStyledStrokes, str)
-
-Instance.new("UIPadding", b).PaddingLeft = UDim.new(0, 15)
-
-b.MouseEnter:Connect(function()
-TS:Create(str, TweenInfo.new(0.2), {Color = activeThemeCyan}):Play()
-if not b:GetAttribute("IsActive") then
-TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(28, 31, 43)}):Play()
-end
-end)
-
-b.MouseLeave:Connect(function()
-TS:Create(str, TweenInfo.new(0.2), {Color = Color3.fromRGB(35, 38, 52)}):Play()
-if not b:GetAttribute("IsActive") then
-TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31)}):Play()
-end
-end)
-return b
-end
-
-local AutoBtnSelectorMain = createStyledBtn(farmPage)
-AutoBtnSelectorMain.LayoutOrder = 1
-
-local AutoBtnScroll = Instance.new("ScrollingFrame", farmPage)
-AutoBtnScroll.Size = UDim2.new(1, -6, 0, 0)
-AutoBtnScroll.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-AutoBtnScroll.Visible = false
-AutoBtnScroll.ZIndex = 50
-AutoBtnScroll.BorderSizePixel = 0
-AutoBtnScroll.ScrollBarThickness = 3
-AutoBtnScroll.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
-AutoBtnScroll.CanvasSize = UDim2.new(0, 0, 0, 500)
-AutoBtnScroll.LayoutOrder = 2
-table.insert(allScrollFrames, AutoBtnScroll)
-
-Instance.new("UICorner", AutoBtnScroll).CornerRadius = UDim.new(0, 10)
-local scrollListLayout = Instance.new("UIListLayout", AutoBtnScroll)
-scrollListLayout.Padding = UDim.new(0, 4)
-
-local function createKeyToggle(keyName)
-local btn = Instance.new("TextButton", AutoBtnScroll)
-btn.Size = UDim2.new(1, -6, 0, 32)
-btn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
-btn.TextColor3 = Color3.fromRGB(200, 205, 220)
-local L = Langs[CurrentLang] or Langs["English"]
-btn.Text = (L.KeyPrefix or " 키: [") .. keyName:upper() .. "]"
-btn.Font = Enum.Font.GothamSemibold
-btn.TextSize = 12
-btn.TextXAlignment = Enum.TextXAlignment.Left
-btn.ZIndex = 51
-Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-
-keyButtonsMap[keyName] = btn
-
-local function applyVisual()
-btn.BackgroundColor3 = SelectedKeys[keyName] and activeThemeColor or Color3.fromRGB(28, 31, 43)
-btn.TextColor3 = SelectedKeys[keyName] and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 205, 220)
-end
-btn.MouseButton1Click:Connect(function()
-SelectedKeys[keyName] = not SelectedKeys[keyName]
-applyVisual()
-end)
-end
-
-for _, k in ipairs({"X", "T", "F", "H", "Y", "G", "v", "B", "Z", "R", "E", "Q", "U", "C"}) do
-createKeyToggle(k)
-end
-
-local autoBtnOpen = false
-AutoBtnSelectorMain.MouseButton1Click:Connect(function()
-autoBtnOpen = not autoBtnOpen
-if autoBtnOpen then
-AutoBtnScroll.Visible = true
-TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 150)}):Play()
-else
-TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 0)}):Play()
-task.wait(0.2)
-if not autoBtnOpen then AutoBtnScroll.Visible = false end
-end
-end)
-
-local AutoKeyTriggerB = createStyledBtn(farmPage); AutoKeyTriggerB.LayoutOrder = 3
-local TpB = createStyledBtn(farmPage); TpB.LayoutOrder = 4
-local AtkB = createStyledBtn(farmPage); AtkB.LayoutOrder = 5
-local KillB = createStyledBtn(farmPage); KillB.LayoutOrder = 6
-local ReadyB = createStyledBtn(farmPage); ReadyB.LayoutOrder = 7
-
-local EspB = createStyledBtn(visualPage); EspB.LayoutOrder = 1
-local VoteBtn = createStyledBtn(votePage); VoteBtn.LayoutOrder = 1
-
--- АНТИ-АФК ТЕПЕРЬ В НАСТРОЙКАХ (внизу кнопок настроек)
-local HeliSkipB = createStyledBtn(settingsPage); HeliSkipB.LayoutOrder = 5
-local AfkBBtn = createStyledBtn(settingsPage); AfkBBtn.LayoutOrder = 10
-
-local VoteModeContainer = Instance.new("ScrollingFrame", votePage)
-VoteModeContainer.Size = UDim2.new(1, -6, 0, 250)
-VoteModeContainer.BackgroundTransparency = 1
-VoteModeContainer.ScrollBarThickness = 4
-VoteModeContainer.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
-VoteModeContainer.ZIndex = 8
-VoteModeContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
-VoteModeContainer.LayoutOrder = 2
-table.insert(allScrollFrames, VoteModeContainer)
-
-local voteListLayout = Instance.new("UIListLayout", VoteModeContainer)
-voteListLayout.Padding = UDim.new(0, 6)
-voteListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-VoteModeContainer.CanvasSize = UDim2.new(0, 0, 0, voteListLayout.AbsoluteContentSize.Y + 20)
-end)
-
-local voteButtonsMap = {}
-local rawVoteModes = {"Normal", "Hard", "VeryHard", "Insane", "Nightmare", "BossRush", "ThunderStorm", "Zombie", "ZombieV2", "Christmas", "Hell", "DarkDimension", "Astro", "AstroV2", "BattleArmorAct1", "Soundwave", "Halloween"}
-
-for _, mode in pairs(rawVoteModes) do
-local b = createStyledBtn(VoteModeContainer)
-voteButtonsMap[mode] = b
-local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
-b.Text = "🗳️ " .. localizedName
-
-b.MouseButton1Click:Connect(function()
-SelectedVoteMode = mode
-for _, obj in pairs(VoteModeContainer:GetChildren()) do
-if obj:IsA("TextButton") then
-obj:SetAttribute("IsActive", false)
-TS:Create(obj, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
-end
-end
-b:SetAttribute("IsActive", true)
-TS:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
-end)
-end
-
-local speedDropdownRef, themeDropdownRef, alphaDropdownRef, langDropdownRef
-
-local function createFixedDropdownSetting(parent, orderIndex, titleText, optionsArray, onSelectCallback)
-local cont = Instance.new("Frame", parent)
-cont.Size = UDim2.new(1, -6, 0, 40)
-cont.BackgroundTransparency = 1
-cont.ZIndex = 8
-cont.LayoutOrder = orderIndex
-
-local lab = Instance.new("TextLabel", cont)
-lab.Size = UDim2.new(0.4, 0, 1, 0)
-lab.Position = UDim2.new(0, 12, 0, 0)
-lab.BackgroundTransparency = 1
-lab.TextColor3 = Color3.fromRGB(190, 195, 210)
-lab.Font = Enum.Font.GothamSemibold
-lab.TextSize = 13
-lab.ZIndex = 9
-lab.TextXAlignment = Enum.TextXAlignment.Left
-lab.Text = " " .. titleText
-
-local btn = Instance.new("TextButton", cont)
-btn.Size = UDim2.new(0.55, 0, 0, 36)
-btn.Position = UDim2.new(0.45, 0, 0, 2)
-btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-btn.Font = Enum.Font.GothamSemibold
-btn.TextSize = 13
-btn.ZIndex = 50
-Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
-local stroke = Instance.new("UIStroke", btn)
-stroke.Color = Color3.fromRGB(35, 38, 52)
-
-local scroll = Instance.new("ScrollingFrame", btn)
-scroll.Size = UDim2.new(1, 0, 0, 0)
-scroll.Position = UDim2.new(0, 0, 1, 5)
-scroll.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-scroll.Visible = false
-scroll.ZIndex = 60
-scroll.BorderSizePixel = 0
-scroll.ScrollBarThickness = 3
-scroll.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
-table.insert(allScrollFrames, scroll)
-scroll.CanvasSize = UDim2.new(0, 0, 0, #optionsArray * 36)
-Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 8)
-Instance.new("UIListLayout", scroll).Padding = UDim.new(0, 4)
-
-for _, optData in ipairs(optionsArray) do
-local optBtn = Instance.new("TextButton", scroll)
-optBtn.Size = UDim2.new(1, -4, 0, 32)
-optBtn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
-optBtn.TextColor3 = Color3.fromRGB(210, 215, 230)
-optBtn.Text = optData.name
-optBtn.Font = Enum.Font.GothamSemibold
-optBtn.TextSize = 12
-optBtn.ZIndex = 61
-Instance.new("UICorner", optBtn).CornerRadius = UDim.new(0, 6)
-
-optBtn.MouseButton1Click:Connect(function()
-TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
-task.wait(0.2)
-scroll.Visible = false
-onSelectCallback(optData)
-end)
-end
-
-local isOpenDropdown = false
-btn.MouseButton1Click:Connect(function()
-isOpenDropdown = not isOpenDropdown
-if isOpenDropdown then
-scroll.Visible = true
-local targetH = math.clamp(#optionsArray * 36, 0, 130)
-TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, targetH)}):Play()
-else
-TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
-task.wait(0.2)
-if not isOpenDropdown then scroll.Visible = false end
-end
-end)
-
-return {Button = btn, Label = lab}
-end
-
-local speedOptions = {}
-for i = 10, 100, 10 do table.insert(speedOptions, {name = tostring(i), value = i}) end
-
-local themeOptions = {
-{name = "Синяя 🔵", value = "Синяя"},
-{name = "Зеленая 🟢", value = "Зеленая"},
-{name = "Фиолетовая 🟣", value = "Фиолетовая"}
+local voteKo = {
+    Normal = "노말 (보통 난이도)",
+    Hard = "하드 (어려움)",
+    VeryHard = "베리 하드 (매우 어려움)",
+    Insane = "인세인 (미침)",
+    Nightmare = "나이트메어 (악몽)",
+    ThunderStorm = "썬더스톰 (뇌우)",
+    RestartGame = "게임 재시작 투표",
+    BossRush = "보스 러시",
+    Zombie = "좀비",
+    Custom = "커스텀 (사용자 지정)",
+    Christmas = "크리스마스",
+    NoLightInTheSky = "하늘에 빛 없음",
+    Hell = "헬 (지옥)",
+    DarkDimension = "다크 디멘션 (어둠 차원)",
+    Astro = "아스트로",
+    AstroV2 = "아스트로 V2",
+    ZombieV2 = "좀비 V2",
+    ["100MVisit"] = "1억 방문 기념",
+    BattleArmorAct1 = "배틀 아머 Act 1",
+    Soundwave = "사운드웨이브",
+    Halloween = "핼로윈",
 }
 
-local alphaOptions = {
-{name = "1. Непрозрачный", value = 0},
-{name = "2. Чуть виден", value = 0.15},
-{name = "3. Средне", value = 0.3},
-{name = "4. Сильно", value = 0.45},
-{name = "5. Максимум", value = 0.6}
+-- 실제로 투표 가능한 모드만 (VoteScreen 카드가 만들어지는 17종)
+local VOTABLE_MODES = {
+    "Normal", "Hard", "VeryHard", "Insane", "Nightmare", "BossRush", "ThunderStorm",
+    "Zombie", "Christmas", "Hell", "DarkDimension", "Astro", "AstroV2", "ZombieV2",
+    "BattleArmorAct1", "Soundwave", "Halloween",
 }
 
-local langOptions = {
-{name = "한국어", value = "한국어"},
-{name = "Русский", value = "Русский"},
-{name = "English", value = "English"},
-{name = "Українська", value = "Українська"},
-{name = "Español", value = "Español"},
-{name = "Deutsch", value = "Deutsch"},
-{name = "Français", value = "Français"},
-{name = "Türkçe", value = "Türkçe"}
+local voteOptions = {}
+do
+    local voteFolder = workspace:FindFirstChild("Vote")
+    for _, name in ipairs(VOTABLE_MODES) do
+        if voteFolder and voteFolder:FindFirstChild(name) then
+            table.insert(voteOptions, name)
+        end
+    end
+    if #voteOptions == 0 then
+        for _, name in ipairs(VOTABLE_MODES) do
+            table.insert(voteOptions, name)
+        end
+    end
+end
+
+local voteLabels = {}
+for i, raw in ipairs(voteOptions) do
+    local label = voteKo[raw] and (voteKo[raw] .. " · " .. raw) or raw
+    voteLabels[i] = label
+    voteRaw[label] = raw
+end
+
+-- 기본값: 노말 (투표 가능한 모드). 이전 기본값 100MVisit 은 투표 카드가 없어서 제외.
+local defaultVote = voteRaw["노말 (보통 난이도) · Normal"] and "Normal" or voteOptions[1]
+local defaultVoteLabel = voteKo[defaultVote] and (voteKo[defaultVote] .. " · " .. defaultVote) or defaultVote
+S.voteMode = defaultVote
+
+autoTab:CreateDropdown({
+    name = "투표할 모드 (한국어)",
+    description = "실제로 투표 가능한 모드만 표시. 서버엔 원래 이름으로 전송.",
+    options = voteLabels,
+    value = defaultVoteLabel,
+    callback = function(v)
+        S.voteMode = voteRaw[v] or v
+    end,
+})
+
+-- 투표 UI(Play.Main 또는 Play.VoteScreen)가 실제로 떠 있을 때만 투표를 보낸다.
+local function isVoteCardVisible(mode)
+    local play = LP.PlayerGui:FindFirstChild("Play")
+    if not (play and play.Enabled) then return false end
+    local voteFolder = workspace:FindFirstChild("Vote")
+    if not (voteFolder and voteFolder:FindFirstChild(mode)) then return false end
+
+    local main = play:FindFirstChild("Main")
+    if main and main:IsA("GuiObject") and main.Visible and main:FindFirstChild(mode) then
+        return true
+    end
+
+    local vs = play:FindFirstChild("VoteScreen")
+    if vs and vs:IsA("GuiObject") and vs.Visible then
+        local panel = vs:FindFirstChild("Panel")
+        local cards = panel and panel:FindFirstChild("Cards")
+        if cards and cards:FindFirstChild(mode) then
+            return true
+        end
+    end
+    return false
+end
+
+Hub.isVoteCardVisible = isVoteCardVisible
+
+autoTab:CreateToggle({
+    name = "자동 투표",
+    description = "투표 화면이 떠 있을 때만 1.5초 간격으로 Vote:FireServer(선택 모드).",
+    value = false,
+    callback = function(v)
+        S.autoVote = v
+    end,
+})
+
+autoTab:CreateSection({ name = "기타" })
+
+autoTab:CreateToggle({
+    name = "안티 AFK",
+    value = true,
+    callback = function(v)
+        S.antiAfk = v
+    end,
+})
+
+-- 전투 ----------------------------------------------------------------------
+local combatTab = window:CreateTab({ name = "전투", icon = 84750991656135 })
+combatTab:CreateSection({ name = "에임" })
+
+combatTab:CreateToggle({
+    name = "에임 어시스트",
+    description = "FOV 안의 가장 가까운 적에게 카메라를 부드럽게 고정.",
+    value = false,
+    callback = function(v)
+        S.aim = v
+    end,
+})
+
+combatTab:CreateToggle({
+    name = "머리 조준",
+    value = true,
+    callback = function(v)
+        S.aimHead = v
+    end,
+})
+
+combatTab:CreateSlider({
+    name = "FOV",
+    flag = "AimFovDeg",
+    range = { 10, 360 },
+    increment = 5,
+    value = 90,
+    suffix = "°",
+    callback = function(v)
+        S.aimFov = v
+    end,
+})
+
+combatTab:CreateSlider({
+    name = "부드러움",
+    range = { 0, 100 },
+    increment = 1,
+    value = 35,
+    suffix = "%",
+    callback = function(v)
+        S.aimSmooth = v
+    end,
+})
+
+combatTab:CreateToggle({
+    name = "자동 사격",
+    description = "조준 대상이 FOV 안에 있으면 마우스 왼쪽 클릭.",
+    value = false,
+    callback = function(v)
+        S.autoShoot = v
+    end,
+})
+
+combatTab:CreateToggle({
+    name = "FOV 원 표시",
+    flag = "FovCircleToggle",
+    value = true,
+    callback = function(v)
+        S.fovCircle = v
+    end,
+})
+
+-- ESP -----------------------------------------------------------------------
+local espTab = window:CreateTab({ name = "ESP", icon = 100604009889706 })
+espTab:CreateSection({ name = "적" })
+
+espTab:CreateToggle({
+    name = "적 ESP",
+    value = false,
+    callback = function(v)
+        S.espEnemy = v
+        if not v then
+            for model, obj in pairs(Hub.esp) do
+                pcall(function()
+                    if obj.hl then obj.hl:Destroy() end
+                    if obj.bb then obj.bb:Destroy() end
+                end)
+                Hub.esp[model] = nil
+            end
+        end
+    end,
+})
+
+espTab:CreateToggle({
+    name = "체력 / 거리 표시",
+    value = true,
+    callback = function(v)
+        S.espInfo = v
+    end,
+})
+
+espTab:CreateSlider({
+    name = "최대 거리",
+    range = { 50, 2000 },
+    increment = 50,
+    value = 600,
+    suffix = "m",
+    callback = function(v)
+        S.espDist = v
+    end,
+})
+
+espTab:CreateColorPicker({
+    name = "적 색상",
+    color = Color3.fromRGB(255, 70, 70),
+    callback = function(color)
+        S.espColor = color
+    end,
+})
+
+-- 플레이어 ------------------------------------------------------------------
+local playerTab = window:CreateTab({ name = "플레이어", icon = 85925158736685 })
+playerTab:CreateSection({ name = "이동" })
+
+playerTab:CreateSlider({
+    name = "걷기 속도",
+    range = { 16, 200 },
+    increment = 1,
+    value = 16,
+    callback = function(v)
+        local hum = getHumanoid()
+        if hum then hum.WalkSpeed = v end
+        S.walk = v
+    end,
+})
+
+playerTab:CreateSlider({
+    name = "점프력",
+    range = { 50, 300 },
+    increment = 5,
+    value = 50,
+    callback = function(v)
+        local hum = getHumanoid()
+        if hum then
+            hum.UseJumpPower = true
+            hum.JumpPower = v
+        end
+        S.jump = v
+    end,
+})
+
+playerTab:CreateToggle({
+    name = "플라이",
+    value = false,
+    callback = function(v)
+        S.fly = v
+    end,
+})
+
+playerTab:CreateSlider({
+    name = "플라이 속도",
+    range = { 20, 300 },
+    increment = 5,
+    value = 80,
+    callback = function(v)
+        S.flySpeed = v
+    end,
+})
+
+playerTab:CreateSection({ name = "생존" })
+
+playerTab:CreateToggle({
+    name = "갓 모드",
+    description = "체력이 HP 기준 이하가 되면 즉시 0으로 만들어 부활(다시 살아남) 판정을 유도.",
+    value = false,
+    callback = function(v)
+        S.godMode = v
+    end,
+})
+
+playerTab:CreateSlider({
+    name = "HP 기준",
+    description = "체력이 이 비율(%) 이하가 되면 즉시 HP를 0으로.",
+    range = { 1, 100 },
+    increment = 1,
+    value = 99,
+    suffix = "%",
+    callback = function(v)
+        S.godHp = v
+    end,
+})
+
+playerTab:CreateToggle({
+    name = "보이드 방지",
+    description = "맵 아래로 떨어지면 마지막 안전 위치로 되돌림.",
+    value = false,
+    callback = function(v)
+        S.antiVoid = v
+    end,
+})
+
+playerTab:CreateToggle({
+    name = "플링 방지",
+    description = "비정상적으로 큰 속도(플링)를 즉시 0으로 리셋.",
+    value = false,
+    callback = function(v)
+        S.antiFling = v
+    end,
+})
+
+playerTab:CreateToggle({
+    name = "자동 아이템 줍기",
+    description = "주변 DroppedItems에 터치 판정을 보내 자동 획득 시도.",
+    value = false,
+    callback = function(v)
+        S.autoPickup = v
+    end,
+})
+
+playerTab:CreateSection({ name = "기타" })
+
+playerTab:CreateToggle({
+    name = "노클립",
+    value = false,
+    callback = function(v)
+        S.noclip = v
+    end,
+})
+
+playerTab:CreateToggle({
+    name = "무한 점프",
+    value = false,
+    callback = function(v)
+        S.infJump = v
+    end,
+})
+
+playerTab:CreateToggle({
+    name = "풀브라이트",
+    value = false,
+    callback = function(v)
+        S.fullbright = v
+        if v then
+            S._bright = {
+                Brightness = Lighting.Brightness,
+                ClockTime = Lighting.ClockTime,
+                FogEnd = Lighting.FogEnd,
+                Ambient = Lighting.Ambient,
+                OutdoorAmbient = Lighting.OutdoorAmbient,
+            }
+            Lighting.Brightness = 2
+            Lighting.ClockTime = 14
+            Lighting.FogEnd = 1e6
+            Lighting.Ambient = Color3.fromRGB(178, 178, 178)
+            Lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178)
+        elseif S._bright then
+            Lighting.Brightness = S._bright.Brightness
+            Lighting.ClockTime = S._bright.ClockTime
+            Lighting.FogEnd = S._bright.FogEnd
+            Lighting.Ambient = S._bright.Ambient
+            Lighting.OutdoorAmbient = S._bright.OutdoorAmbient
+            S._bright = nil
+        end
+    end,
+})
+
+-- 자동 사냥 ------------------------------------------------------------------
+local function restoreMovement()
+    local ch = getChar()
+    if not ch then return false end
+    local hum = ch:FindFirstChildOfClass("Humanoid")
+    local hrp = ch:FindFirstChild("HumanoidRootPart")
+    for _, d in ipairs(ch:GetDescendants()) do
+        if d:IsA("BasePart") then d.Anchored = false end
+    end
+    if hum then
+        hum.PlatformStand = false
+        hum.Sit = false
+        hum.AutoRotate = true
+        if hum.WalkSpeed <= 0 then hum.WalkSpeed = S.walk or 16 end
+        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
+    end
+    if hrp then
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+    end
+    return true
+end
+
+local farmTab = window:CreateTab({ name = "자동사냥", icon = 84750991656135 })
+farmTab:CreateSection({ name = "Core Farm Settings" })
+
+farmTab:CreateToggle({
+    name = "자동 사냥",
+    description = "주변 적을 자동으로 추적하고 공격.",
+    value = false,
+    callback = function(v)
+        S.autoFarm = v
+    end,
+})
+
+local FARM_MODES = {
+    ["Tween (부드럽게 이동)"] = "tween",
+    ["Teleport (즉시 이동)"] = "teleport",
 }
 
-speedDropdownRef = createFixedDropdownSetting(settingsPage, 1, "이동 속도", speedOptions, function(opt)
-SelectedSpeed = opt.value
-speedDropdownRef.Button.Text = tostring(opt.value)
-pcall(function()
-if CoolPlr.Character then
-local hum = CoolPlr.Character:FindFirstChildOfClass("Humanoid")
-if hum then hum.WalkSpeed = SelectedSpeed end
-end
-end)
-end)
-speedDropdownRef.Button.Text = tostring(SelectedSpeed)
-
-themeDropdownRef = createFixedDropdownSetting(settingsPage, 2, "메뉴 테마", themeOptions, function(opt)
-CurrentTheme = opt.value
-themeDropdownRef.Button.Text = opt.name
-updateThemeColors()
-updateUI()
-end)
-themeDropdownRef.Button.Text = "Синяя 🔵"
-
-alphaDropdownRef = createFixedDropdownSetting(settingsPage, 3, "투명도", alphaOptions, function(opt)
-alphaDropdownRef.Button.Text = opt.name
-TS:Create(Main, TweenInfo.new(0.3), {BackgroundTransparency = opt.value}):Play()
-end)
-alphaDropdownRef.Button.Text = "1. Непрозрачный"
-
-langDropdownRef = createFixedDropdownSetting(settingsPage, 4, "언어", langOptions, function(opt)
-CurrentLang = opt.value
-langDropdownRef.Button.Text = opt.name
-updateUI()
-end)
-langDropdownRef.Button.Text = "한국어"
-
-function updateUI()
-local L = Langs[CurrentLang] or Langs["English"]
-
-if CurrentLang == "한국어" then
-tabButtonsList["tabInfo"].Text = "ℹ️ 정보"
-elseif CurrentLang == "English" then
-tabButtonsList["tabInfo"].Text = "ℹ️ Info"
-else
-tabButtonsList["tabInfo"].Text = "ℹ️ Инфо"
-end
-tabButtonsList["tabFarm"].Text = L.FarmT
-tabButtonsList["tabVisuals"].Text = L.VisT
-tabButtonsList["tabVote"].Text = L.VoteT
-tabButtonsList["tabSettings"].Text = L.SettT
-
-HubTitle.Text = HUB_NAME .. " (" .. HUB_VERSION .. ")"
-InfoTextLabel.Text = L.infoText
-
-TpB.Text = L.AFarm .. ": " .. (Turn and "ON" or "OFF")
-AtkB.Text = L.AAtk .. ": " .. (AttackTurn and "ON" or "OFF")
-KillB.Text = L.AKill .. ": " .. (AutoKillTurn and "ON" or "OFF")
-AutoBtnSelectorMain.Text = L.KeySelector
-AutoKeyTriggerB.Text = L.AutoKeyTrigger .. ": " .. (AutoKeyTurn and "ON" or "OFF")
-ReadyB.Text = L.AReady .. ": " .. (AutoReadyTurn and "ON" or "OFF")
-EspB.Text = L.ESP .. ": " .. (EspTurn and "ON" or "OFF")
-AfkBBtn.Text = L.AFK .. ": " .. (AfkTurn and "ON" or "OFF")
-HeliSkipB.Text = (HeliSkipLabels[CurrentLang] or "HELI SKIP") .. ": " .. (AutoHeliSkipTurn and "ON" or "OFF")
-VoteBtn.Text = L.AVote .. ": " .. (AutoVoteTurn and "ON" or "OFF")
-
-speedDropdownRef.Label.Text = " " .. L.SpeedText
-themeDropdownRef.Label.Text = " " .. L.ThemeText
-alphaDropdownRef.Label.Text = " " .. L.AlphaText
-langDropdownRef.Label.Text = " " .. L.Lang
-
-for kName, btnObj in pairs(keyButtonsMap) do
-if btnObj then
-btnObj.Text = (L.KeyPrefix or " 키: [") .. kName:upper() .. "]"
-end
-end
-
-for _, mode in pairs(rawVoteModes) do
-local btn = voteButtonsMap[mode]
-if btn then
-local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
-local isSelected = (SelectedVoteMode == mode)
-btn.Text = "🗳️ " .. localizedName
-btn:SetAttribute("IsActive", isSelected)
-if isSelected then
-btn.BackgroundColor3 = activeThemeColor
-btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-else
-btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-btn.TextColor3 = Color3.fromRGB(190, 195, 210)
-end
-end
-end
-
-local function applyColor(btn, state)
-btn:SetAttribute("IsActive", state)
-if state then
-TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
-else
-TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
-end
-end
-applyColor(TpB, Turn)
-applyColor(AtkB, AttackTurn)
-applyColor(KillB, AutoKillTurn)
-applyColor(ReadyB, AutoReadyTurn)
-applyColor(AutoKeyTriggerB, AutoKeyTurn)
-applyColor(EspB, EspTurn)
-applyColor(AfkBBtn, AfkTurn)
-applyColor(HeliSkipB, AutoHeliSkipTurn)
-applyColor(VoteBtn, AutoVoteTurn)
-end
-
-TpB.MouseButton1Click:Connect(function() Turn = not Turn; updateUI() end)
-AtkB.MouseButton1Click:Connect(function() AttackTurn = not AttackTurn; updateUI() end)
-KillB.MouseButton1Click:Connect(function() AutoKillTurn = not AutoKillTurn; updateUI() end)
-ReadyB.MouseButton1Click:Connect(function() AutoReadyTurn = not AutoReadyTurn; updateUI() end)
-AutoKeyTriggerB.MouseButton1Click:Connect(function() AutoKeyTurn = not AutoKeyTurn; updateUI() end)
-AfkBBtn.MouseButton1Click:Connect(function() AfkTurn = not AfkTurn; updateUI() end)
-HeliSkipB.MouseButton1Click:Connect(function() AutoHeliSkipTurn = not AutoHeliSkipTurn; updateUI() end)
-EspB.MouseButton1Click:Connect(function() EspTurn = not EspTurn; updateUI() end)
-VoteBtn.MouseButton1Click:Connect(function() AutoVoteTurn = not AutoVoteTurn; updateUI() end)
-
--- Эпичная логика выбора языка с анимацией взрыва/раширения
-local function selectLanguageAndStart(lang, chosenBtn, otherBtn)
-CurrentLang = lang
-langDropdownRef.Button.Text = lang
-updateUI()
-
--- Невыбранный язык «взрывается» (быстро увеличивается и исчезает)
-TS:Create(otherBtn, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-Size = UDim2.new(0, 0, 0, 0),
-Position = otherBtn.Position + UDim2.new(0, 75, 0, 35),
-BackgroundTransparency = 1
-}):Play()
-TS:Create(QuestionText, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
-
-task.wait(0.2)
-
--- Выбранный летит в самый центр экрана (где появится меню) и расширяется
-local centerPos = UDim2.new(0.5, -75, 0.5, -35)
-local moveTween = TS:Create(chosenBtn, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-Position = centerPos,
-Size = UDim2.new(0, 530, 0, 380)
+farmTab:CreateDropdown({
+    name = "이동 모드",
+    description = "Tween은 부드럽게, Teleport는 순간이동.",
+    options = { "Tween (부드럽게 이동)", "Teleport (즉시 이동)" },
+    value = "Tween (부드럽게 이동)",
+    callback = function(v)
+        S.farmMode = FARM_MODES[v] or "tween"
+    end,
 })
-moveTween:Play()
 
-TS:Create(chosenBtn, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
-TS:Create(ImageFrame, TweenInfo.new(0.3), {ImageTransparency = 1}):Play()
-
-moveTween.Completed:Wait()
-
--- Плавное появление главного меню
-SplashOverlay:Destroy()
-Main.Visible = true
-Main.Size = UDim2.new(0, 0, 0, 0)
-Main.Position = UDim2.new(0.5, 0, 0.5, 0)
-
-TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-Size = UDim2.new(0, 530, 0, 380),
-Position = UDim2.new(0.5, -265, 0.5, -190)
-}):Play()
-end
-
-BlueBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("한국어", BlueBtn, RedBtn) end)
-RedBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("English", RedBtn, BlueBtn) end)
-
-local isOpen = true
-local lastPosition = Main.Position
-local isToggling = false
-
-local function toggleMain()
-if isToggling then return end
-isToggling = true
-isOpen = not isOpen
-
-if isOpen then
-Main.Visible = true
-OpenBtn.Visible = false
-
-local targetPos = lastPosition
-Main.Position = targetPos + UDim2.new(0, 0, 0, -250)
-Main.Size = UDim2.new(0, 10, 0, 10)
-
-TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-Position = targetPos,
-Size = UDim2.new(0, 530, 0, 380)
-}):Play()
-
-task.wait(0.35)
-isToggling = false
-else
-lastPosition = Main.Position
-local centerPos = lastPosition + UDim2.new(0, 265, 0, 190)
-
-local closeTween = TS:Create(Main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-Position = centerPos,
-Size = UDim2.new(0, 0, 0, 0)
+farmTab:CreateSlider({
+    name = "이동 속도",
+    description = "적 사이를 이동하는 속도.",
+    range = { 20, 300 },
+    increment = 5,
+    value = 100,
+    callback = function(v)
+        S.farmSpeed = v
+    end,
 })
-closeTween:Play()
-closeTween.Completed:Wait()
 
-Main.Visible = false
-Main.Size = UDim2.new(0, 530, 0, 380)
-Main.Position = lastPosition
-OpenBtn.Visible = true
-isToggling = false
-end
+farmTab:CreateToggle({
+    name = "평타 신호 직접 전송",
+    description = "마우스 클릭 대신 게임 M1과 같은 LMB 리모트를 보냄. GUI 클릭 간섭 없음.",
+    value = true,
+    callback = function(v)
+        S.directM1 = v
+    end,
+})
+
+farmTab:CreateSection({ name = "Skill Keybinds" })
+
+farmTab:CreateDropdown({
+    name = "자동 스킬 키",
+    description = "전투 중 자동으로 누를 키. 전체(All)는 모든 키를 순서대로 누름.",
+    options = { "전체 (All)", "Q", "E", "R", "T", "Y", "F", "G", "H", "Z", "X", "C", "V", "B" },
+    value = "전체 (All)",
+    callback = function(v)
+        S.skillKey = (v == "전체 (All)") and "ALL" or v
+    end,
+})
+
+farmTab:CreateToggle({
+    name = "자동 스킬 사용",
+    description = "선택한 스킬 키를 계속 누름.",
+    value = false,
+    callback = function(v)
+        S.autoSkills = v
+    end,
+})
+
+farmTab:CreateToggle({
+    name = "자동 사냥과 스킬 연동",
+    description = "자동 사냥이 적을 추적 중일 때만 스킬을 누름.",
+    value = false,
+    callback = function(v)
+        S.syncSkills = v
+    end,
+})
+
+farmTab:CreateButton({
+    name = "캐릭터 이동 복구",
+    description = "캐릭터가 끼이거나 얼었을 때 고정 해제.",
+    callback = function()
+        local ok = restoreMovement()
+        window:Toast({ title = ok and "이동 복구 완료" or "캐릭터 없음", content = ok and "고정 해제 / 속도 초기화" or "" })
+    end,
+})
+
+-- 자동 퀘스트 ----------------------------------------------------------------
+local questTab = window:CreateTab({ name = "자동퀘스트", icon = 93364949241311 })
+questTab:CreateSection({ name = "잠수 자동 퀘스트" })
+
+questTab:CreateToggle({
+    name = "잠수 올인원",
+    description = "자동 레디·투표·사냥·스킬·갓모드·보이드/플링 방지·아이템 줍기·안티 AFK·보상 수령을 한 번에 켬.",
+    value = false,
+    callback = function(v)
+        S.autoQuest = v
+        S.autoCharQuest = v
+        window:Toast({
+            title = v and "잠수 올인원 ON" or "잠수 올인원 OFF",
+            content = v and "레디/투표/사냥/스킬/생존/자동 수령 실행 중" or "개별 토글 상태로 복귀",
+        })
+    end,
+})
+
+questTab:CreateToggle({
+    name = "보상 자동 수령 (일일 + 마일스톤)",
+    description = "받을 수 있는 일일 보상과 마스터리·플레이타임·엔드리스 마일스톤을 자동 수령.",
+    value = true,
+    callback = function(v)
+        S.autoClaim = v
+    end,
+})
+
+questTab:CreateSection({ name = "퀘스트 현황" })
+
+local statQuestDaily = questTab:CreateStat({ name = "일일 완료", value = 0 })
+local statQuestClaim = questTab:CreateStat({ name = "받을 보상", value = 0 })
+local statQuestHours = questTab:CreateStat({ name = "플레이 시간", value = 0, suffix = "h" })
+local statQuestEndless = questTab:CreateStat({ name = "엔드리스 최고", value = 0 })
+
+local questInfoText = questTab:CreateText({ name = "상태", text = "퀘스트 데이터 로딩 중..." })
+
+local statCharTotal = questTab:CreateStat({ name = "캐릭터 미션 전체", value = 0 })
+local statCharActive = questTab:CreateStat({ name = "캐릭터 활성 미션", value = 0 })
+local statCharReady = questTab:CreateStat({ name = "캐릭터 준비(목록)", value = 0 })
+local statCharDone = questTab:CreateStat({ name = "캐릭터 완료", value = 0 })
+local charInfoText = questTab:CreateText({ name = "캐릭터 미션 상태", text = "캐릭터 미션 데이터 로딩 중..." })
+
+questTab:CreateToggle({
+    name = "캐릭터 미션 자동 대화",
+    description = "미시작 미션 NPC에 말 걸기, 목표 달성 미션 NPC에 말 걸기(완료 보고).",
+    value = false,
+    callback = function(v)
+        S.autoCharQuest = v
+    end,
+})
+
+-- 검증용 노출 (실제 사용은 없음)
+Hub._charStats = { statCharTotal, statCharActive, statCharReady, statCharDone }
+Hub._charInfoText = charInfoText
+
+-- 자동 퀘스트 엔진 -----------------------------------------------------------
+local questState = { claimable = 0, dailyDone = 0, dailyNeed = 3, lastMsg = "없음" }
+
+local DAILY_KO = {
+    kill150 = "적 150명 처치",
+    kill400 = "적 400명 처치",
+    boss3 = "보스 3마리 처치",
+    wave15 = "웨이브 15개 클리어",
+    wave40 = "웨이브 40개 클리어",
+    cash15k = "캐시 15,000 획득",
+    xp500 = "마스터리 XP 500 획득",
+    play30 = "30분 플레이",
+    clear1 = "아무 모드 1회 클리어",
+}
+
+local function getQuestClient()
+    local m = RS:FindFirstChild("QuestClient")
+    if not m then return nil end
+    local ok, q = pcall(require, m)
+    if ok and type(q) == "table" then return q end
+    return nil
 end
 
-CloseBtn.MouseButton1Click:Connect(toggleMain)
-OpenBtn.MouseButton1Click:Connect(toggleMain)
-
-UIS.InputBegan:Connect(function(i, p)
-if not p and i.KeyCode == OpenKey then
-toggleMain()
+local function questInvoke(action, id)
+    local qr = RS:FindFirstChild("QuestRemote")
+    if not qr then return { Ok = false, Message = "QuestRemote 없음" } end
+    local ok, res = pcall(function()
+        if id ~= nil then return qr:InvokeServer(action, id) end
+        return qr:InvokeServer(action)
+    end)
+    if ok and type(res) == "table" then return res end
+    return { Ok = false, Message = ok and "응답 없음" or tostring(res) }
 end
+
+local function claimQuests()
+    local QC = getQuestClient()
+    if not (QC and QC.isReady and QC.isReady()) then return 0 end
+    local claimed = 0
+
+    local okD, daily = pcall(function() return QC.daily() end)
+    if okD and daily then
+        questState.dailyDone = daily.Done or 0
+        questState.dailyNeed = daily.Need or 3
+        if daily.AllDone and not daily.Claimed then
+            local res = questInvoke("ClaimDaily")
+            if res.Ok then
+                claimed += 1
+                questState.lastMsg = "일일 보상 수령 완료"
+                task.wait(0.2)
+            else
+                questState.lastMsg = "일일: " .. tostring(res.Message or "실패")
+            end
+        end
+    end
+
+    for _, kind in ipairs({ "Mastery", "Playtime", "Endless" }) do
+        local okM, list = pcall(function() return QC.milestones(kind) end)
+        if okM and type(list) == "table" then
+            for _, m in ipairs(list) do
+                if m.Status == "Ready" and m.Id then
+                    local res = questInvoke("Claim", m.Id)
+                    if res.Ok then
+                        claimed += 1
+                        questState.lastMsg = string.format("%s 보상 수령 (%s)", kind, tostring(m.Id))
+                    else
+                        questState.lastMsg = string.format("%s: %s", kind, tostring(res.Message or "실패"))
+                    end
+                    task.wait(0.2)
+                end
+            end
+        end
+    end
+
+    if claimed > 0 then
+        local okC, c = pcall(function() return QC.claimable() end)
+        if okC then questState.claimable = tonumber(c) or 0 end
+    end
+    return claimed
+end
+
+Hub.claimQuests = claimQuests
+
+-- 퀘스트 UI 갱신/자동 수령은 Heartbeat 연결에서 실행.
+-- (live-reload 로 task.spawn 한 스레드에서 require 후 Instance 접근 권한이 떨어지는 문제 회피)
+local questBusy = false
+local nextQuestPoll = 0
+
+track(RunService.Heartbeat:Connect(function()
+    if Hub.stopped or questBusy then return end
+    local now = os.clock()
+    if now < nextQuestPoll then return end
+    nextQuestPoll = now + 0.5
+    questBusy = true
+    local qok, qerr = pcall(function()
+        local QC = getQuestClient()
+        if QC and QC.isReady and QC.isReady() then
+            local okD, daily = pcall(function() return QC.daily() end)
+            if okD and daily then
+                questState.dailyDone = daily.Done or 0
+                questState.dailyNeed = daily.Need or 3
+                statSet(statQuestDaily, questState.dailyDone)
+            end
+            local okC, c = pcall(function() return QC.claimable() end)
+            if okC then
+                questState.claimable = tonumber(c) or 0
+                statSet(statQuestClaim, questState.claimable)
+            end
+            local okH, secs = pcall(function() return QC.playSeconds() end)
+            if okH then statSet(statQuestHours, math.floor((tonumber(secs) or 0) / 3600)) end
+            local okE, eb = pcall(function() return QC.endlessBest() end)
+            if okE then statSet(statQuestEndless, tonumber(eb) or 0) end
+
+            local lines = {}
+            if okD and daily then
+                local stateText = daily.Claimed and "수령 완료" or (daily.AllDone and "수령 가능" or "진행 중")
+                table.insert(lines, string.format("일일 %d/%d · %s", questState.dailyDone, questState.dailyNeed, stateText))
+                for _, q in ipairs(daily.Quests or {}) do
+                    local def = q.Def or {}
+                    local title = DAILY_KO[def.Id] or def.Title or def.Id or "?"
+                    table.insert(lines, string.format("- %s %d/%d%s", title, math.floor(q.Progress or 0), def.Target or 0, q.Done and " ✓" or ""))
+                end
+            end
+            table.insert(lines, "받을 보상: " .. tostring(questState.claimable) .. " · 최근: " .. tostring(questState.lastMsg))
+            textSet(questInfoText, table.concat(lines, "\n"))
+
+            if claimOn() and tick() - (Hub.lastClaimTry or 0) > 4 then
+                Hub.lastClaimTry = tick()
+                local n = claimQuests()
+                if n > 0 then
+                    local okC2, c2 = pcall(function() return QC.claimable() end)
+                    if okC2 then
+                        questState.claimable = tonumber(c2) or 0
+                        statSet(statQuestClaim, questState.claimable)
+                    end
+                end
+            end
+        else
+            textSet(questInfoText, "퀘스트 데이터 로딩 중...")
+        end
+    end)
+    if not qok then
+        Hub.lastQuestErr = tostring(qerr)
+    end
+    questBusy = false
+end))
+
+-- 캐릭터 미션 엔진 ----------------------------------------------------------
+local MC = nil
+
+local function getMissionCatalog()
+    if MC then return MC end
+    local m = RS:FindFirstChild("MissionCatalog")
+    if not m then return nil end
+    local ok, mod = pcall(require, m)
+    if ok and type(mod) == "table" then
+        MC = mod
+        return mod
+    end
+    return nil
+end
+
+local function getMissionList()
+    local mod = getMissionCatalog()
+    if not mod or not mod.List then return {} end
+    return mod.List
+end
+
+local function charMissionInfo(m)
+    local mod = getMissionCatalog()
+    if not mod then return nil end
+    local okA, isA = pcall(function() return mod.isActive(LP, m) end)
+    if not okA then return nil end
+    local info = { active = isA, complete = false, done = 0, total = 0 }
+    if isA then
+        local okC, isC = pcall(function() return mod.isComplete(LP, m) end)
+        if okC then
+            info.complete = isC
+            if not isC then
+                local okP, d, t = pcall(function() return mod.missionProgress(LP, m) end)
+                if okP then
+                    info.done = d or 0
+                    info.total = t or 0
+                end
+            end
+        end
+    end
+    return info
+end
+
+local function refreshCharMissions()
+    local mod = getMissionCatalog()
+    if not mod then
+        textSet(charInfoText, "캐릭터 미션 데이터 로딩 중...")
+        return
+    end
+    local nTotal, nActive, nReady, nDone = 0, 0, 0, 0
+    local lines = { "캐릭터 미션 " .. #mod.List .. "개" }
+    for _, m in ipairs(mod.List) do
+        nTotal += 1
+        local info = charMissionInfo(m)
+        if not info then
+            table.insert(lines, string.format("%s : ? (데이터 오류)", m.Id))
+        elseif info.complete then
+            nDone += 1
+            table.insert(lines, string.format("%s %s : 완료", m.Id, m.Title))
+        elseif not info.active then
+            table.insert(lines, string.format("%s %s : 미시작 (TALK TO %s)", m.Id, m.Title, tostring(m.Npc)))
+        else
+            nActive += 1
+            if info.total > 0 and info.done >= info.total then
+                nReady += 1
+                table.insert(lines, string.format("%s %s : 준비 - RETURN TO %s", m.Id, m.Title, tostring(m.Npc)))
+            else
+                table.insert(lines, string.format("%s %s : %d/%d (Npc %s)", m.Id, m.Title, info.done, info.total, tostring(m.Npc)))
+            end
+        end
+    end
+    statSet(statCharTotal, nTotal)
+    statSet(statCharActive, nActive)
+    statSet(statCharReady, nReady)
+    statSet(statCharDone, nDone)
+    textSet(charInfoText, table.concat(lines, "\n"))
+end
+
+-- NPC 찾기 / 말 걸기 -----------------------------------------------------
+local function findNpcModel(npcName)
+    if not npcName then return nil end
+    local npcL = string.lower(npcName)
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("Model") and string.lower(d.Name):find(npcL, 1, true) then
+            return d
+        end
+    end
+    return nil
+end
+
+local function findNpcPrompt(model)
+    if not model then return nil end
+    for _, d in ipairs(model:GetDescendants()) do
+        if d:IsA("ProximityPrompt") then return d end
+    end
+    return nil
+end
+
+local function talkToPrompt(prompt)
+    task.spawn(function()
+        local ok, err = pcall(function()
+            local hrp = getHRP()
+            if not hrp then return end
+            local npcPos = prompt.Parent.Parent.Position
+            hrp.CFrame = CFrame.new(npcPos + Vector3.new(0, 2, -5))
+            prompt:InputHoldBegin()
+            task.wait(0.3)
+            prompt:InputHoldEnd()
+        end)
+        if not ok then
+            warn("[BBS Hub] 대화 트리거 실패: " .. tostring(err))
+        end
+    end)
+end
+
+local lastTalk = {}
+
+local function autoTalkToMissions()
+    local mod = getMissionCatalog()
+    if not mod then return end
+    for _, m in ipairs(mod.List) do
+        local info = charMissionInfo(m)
+        if info and not info.complete then
+            local wantTalk = (not info.active) or (info.total > 0 and info.done >= info.total)
+            if wantTalk then
+                local last = lastTalk[m.Id]
+                if last == nil or tick() - last > 5 then
+                    lastTalk[m.Id] = tick()
+                    local model = findNpcModel(m.Npc)
+                    if model then
+                        local prompt = findNpcPrompt(model)
+                        if prompt then talkToPrompt(prompt) end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- 캐릭터 미션 폴링 (Heartbeat, 0.5s) -------------------------------------
+local nextCharPoll = 0
+
+track(RunService.Heartbeat:Connect(function()
+    if Hub.stopped then return end
+    local now = os.clock()
+    if now < nextCharPoll then return end
+    nextCharPoll = now + 0.5
+    local ok, err = pcall(function()
+        refreshCharMissions()
+        if S.autoQuest == true or S.autoCharQuest == true then
+            autoTalkToMissions()
+        end
+    end)
+    if not ok then
+        Hub.lastCharErr = tostring(err)
+    end
+end))
+
+-- 텔레포트 ------------------------------------------------------------------
+local tpTab = window:CreateTab({ name = "텔레포트", icon = 100604009889706 })
+tpTab:CreateSection({ name = "지역" })
+
+local function findPos(name)
+    local obj = workspace:FindFirstChild(name, true)
+    if not obj then return nil end
+    local ok, pos = pcall(function() return obj:GetPivot().Position end)
+    if ok then return pos end
+    local ok2, pos2 = pcall(function() return obj.Position end)
+    if ok2 then return pos2 end
+    return nil
+end
+
+local function addTpButton(label, name)
+    tpTab:CreateButton({
+        name = label,
+        callback = function()
+            local pos = findPos(name)
+            local hrp = getHRP()
+            if not pos or not hrp then
+                window:Toast({ title = "텔레포트 실패", content = name .. " 위치를 못 찾음" })
+                return
+            end
+            hrp.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
+        end,
+    })
+end
+
+addTpButton("스피커맨 기지", "Speakerman Base")
+addTpButton("TV맨 기지", "TV Man Base")
+addTpButton("로비 스피커", "Lobby Speaker")
+addTpButton("로비 TV", "Lobby TV")
+addTpButton("헬리콥터 상점", "HelicopterShop")
+addTpButton("할로윈 상점", "Halloween Shop")
+addTpButton("MrSeller", "MrSeller")
+addTpButton("사이렌 퀘스트", "Siren Quest Giver")
+addTpButton("과학자 TV맨 퀘스트", "Scientist TV Man[Quest]")
+addTpButton("에스파다 아레나", "EspadaArena")
+
+-- 정보 ----------------------------------------------------------------------
+local infoTab = window:CreateTab({ name = "정보", icon = 85925158736685 })
+infoTab:CreateSection({ name = "실시간" })
+
+local statMoney = infoTab:CreateStat({ name = "돈", value = 0 })
+local statAct = infoTab:CreateStat({ name = "Act", value = 0 })
+local statToilet = infoTab:CreateStat({ name = "남은 화장실", value = 0 })
+local statTimer = infoTab:CreateStat({ name = "타이머", value = 0 })
+local statFps = infoTab:CreateStat({ name = "FPS", value = 0 })
+local statPing = infoTab:CreateStat({ name = "핑", value = 0, suffix = "ms" })
+
+infoTab:CreateSection({ name = "서버" })
+
+local jobText = infoTab:CreateText({
+    name = "Job ID",
+    text = game.JobId ~= "" and game.JobId or "(Studio / 비공개)",
+})
+
+infoTab:CreateButton({
+    name = "Job ID 복사",
+    callback = function()
+        local text = string.format("%s | place %d", game.JobId, game.PlaceId)
+        if setclipboard then
+            setclipboard(text)
+            window:Toast({ title = "복사 완료", content = text })
+        end
+    end,
+})
+
+infoTab:CreateButton({
+    name = "서버 리조인",
+    callback = function()
+        pcall(function()
+            TeleportService:Teleport(game.PlaceId, LP)
+        end)
+    end,
+})
+
+-- 하단 키 -------------------------------------------------------------------
+local function toggleWindow()
+    local ok = pcall(function() window:ToggleHide() end)
+    if not ok then
+        pcall(function() window:SetVisible(not window.Visible) end)
+    end
+end
+
+track(UIS.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        toggleWindow()
+    end
+end))
+
+-- 루프 ----------------------------------------------------------------------
+-- 대상 갱신
+task.spawn(function()
+    while not Hub.stopped do
+        Hub.targets = collectTargets()
+        task.wait(0.35)
+    end
 end)
-updateUI()
+
+-- ESP 갱신
+local function clearEsp(model)
+    local obj = Hub.esp[model]
+    if obj then
+        pcall(function() if obj.hl then obj.hl:Destroy() end end)
+        pcall(function() if obj.bb then obj.bb:Destroy() end end)
+        Hub.esp[model] = nil
+    end
+end
+
+task.spawn(function()
+    while not Hub.stopped do
+        if S.espEnemy then
+            local alive = {}
+            local maxDist = S.espDist or 600
+            local hrp = getHRP()
+            local origin = hrp and hrp.Position or Camera.CFrame.Position
+            for _, t in ipairs(Hub.targets) do
+                local model = t.model
+                if model.Parent then
+                    alive[model] = true
+                    local obj = Hub.esp[model]
+                    if not obj then
+                        local hl = Instance.new("Highlight")
+                        hl.Name = "BBS_ESP"
+                        hl.FillColor = S.espColor or Color3.fromRGB(255, 70, 70)
+                        hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                        hl.FillTransparency = 0.55
+                        hl.OutlineTransparency = 0
+                        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                        hl.Adornee = model
+                        hl.Parent = model
+
+                        local bb = Instance.new("BillboardGui")
+                        bb.Name = "BBS_ESP_BB"
+                        bb.Size = UDim2.fromOffset(190, 46)
+                        bb.StudsOffset = Vector3.new(0, 2.6, 0)
+                        bb.AlwaysOnTop = true
+                        bb.MaxDistance = maxDist
+                        local head = model:FindFirstChild("Head") or t.root
+                        bb.Adornee = head
+                        bb.Parent = head
+
+                        local label = Instance.new("TextLabel")
+                        label.BackgroundTransparency = 1
+                        label.Size = UDim2.fromScale(1, 0.55)
+                        label.Font = Enum.Font.GothamBold
+                        label.TextScaled = true
+                        label.TextColor3 = Color3.new(1, 1, 1)
+                        label.TextStrokeTransparency = 0.35
+                        label.Text = model.Name
+                        label.Parent = bb
+
+                        local sub = Instance.new("TextLabel")
+                        sub.BackgroundTransparency = 1
+                        sub.Position = UDim2.fromScale(0, 0.55)
+                        sub.Size = UDim2.fromScale(1, 0.45)
+                        sub.Font = Enum.Font.Gotham
+                        sub.TextScaled = true
+                        sub.TextColor3 = Color3.fromRGB(255, 220, 120)
+                        sub.TextStrokeTransparency = 0.4
+                        sub.Text = ""
+                        sub.Parent = bb
+
+                        obj = { hl = hl, bb = bb, label = label, sub = sub }
+                        Hub.esp[model] = obj
+                    end
+                    local dist = (t.root.Position - origin).Magnitude
+                    local visible = dist <= maxDist
+                    obj.hl.Enabled = visible
+                    obj.bb.Enabled = visible
+                    obj.hl.FillColor = S.espColor or Color3.fromRGB(255, 70, 70)
+                    obj.bb.MaxDistance = maxDist
+                    if S.espInfo then
+                        obj.sub.Text = string.format("%d HP  ·  %dm", math.max(0, math.floor(t.hum.Health)), math.floor(dist))
+                    else
+                        obj.sub.Text = ""
+                    end
+                end
+            end
+            for model in pairs(Hub.esp) do
+                if not alive[model] then clearEsp(model) end
+            end
+        end
+        task.wait(0.2)
+    end
+end)
+
+-- 에임 / 자동사격
+local lastShoot = 0
+
+local function getAimTarget()
+    local hrp = getHRP()
+    if not hrp then return nil end
+    local camPos = Camera.CFrame.Position
+    local look = Camera.CFrame.LookVector
+    local fov = S.aimFov or 90
+    local best, bestDist = nil, math.huge
+    for _, t in ipairs(Hub.targets) do
+        local part = (S.aimHead and t.model:FindFirstChild("Head")) or t.root
+        local pos = part.Position
+        local dir = (pos - camPos)
+        local dist = dir.Magnitude
+        if dist > 1 and dist < (S.espDist or 600) then
+            local ang = math.deg(math.acos(math.clamp(dir.Unit:Dot(look), -1, 1)))
+            if ang <= fov / 2 and dist < bestDist then
+                best, bestDist = pos, dist
+            end
+        end
+    end
+    return best
+end
+
+local function hitTarget()
+    local use = S.autoShoot == true
+    if not use then return end
+    local target = getAimTarget()
+    if target then
+        if S.autoShootFacing ~= false then
+            local hrp = getHRP()
+            if hrp then
+                hrp.CFrame = CFrame.lookAt(hrp.Position, Vector3.new(target.X, hrp.Position.Y, target.Z))
+            end
+        end
+        if tick() - lastShoot > 0.12 then
+            lastShoot = tick()
+            doM1()
+        end
+    end
+end
+
+track(RunService.RenderStepped:Connect(function()
+    if Hub.stopped then return end
+    if not (S.aim or S.autoShoot) then return end
+    local target = getAimTarget()
+    if not target then return end
+
+    if S.aim then
+        local camPos = Camera.CFrame.Position
+        local goal = CFrame.lookAt(camPos, target)
+        local smooth = 1 - math.clamp((S.aimSmooth or 35) / 100, 0, 0.98)
+        Camera.CFrame = Camera.CFrame:Lerp(goal, math.clamp(smooth * 0.25, 0.02, 1))
+    end
+
+    if S.autoShoot then
+        hitTarget()
+    end
+end))
+
+-- FOV 원
+if Drawing then
+    local circle = Drawing.new("Circle")
+    circle.Visible = false
+    circle.Thickness = 1.5
+    circle.Filled = false
+    circle.Color = Color3.fromRGB(120, 220, 255)
+    circle.Transparency = 0.6
+    Hub.drawings.circle = circle
+
+    track(RunService.RenderStepped:Connect(function()
+        if Hub.stopped then return end
+        if S.fovCircle then
+            local fov = S.aimFov or 90
+            local vp = Camera.ViewportSize
+            circle.Visible = true
+            circle.Position = vp / 2
+            circle.Radius = math.tan(math.rad(fov / 2)) / math.tan(math.rad(Camera.FieldOfView / 2)) * (vp.Y / 2)
+        else
+            circle.Visible = false
+        end
+    end))
+end
+
+-- 플라이
+local flyBV, flyBG
+
+local function stopFly()
+    if flyBV then flyBV:Destroy() flyBV = nil end
+    if flyBG then flyBG:Destroy() flyBG = nil end
+    local hum = getHumanoid()
+    if hum then hum.PlatformStand = false end
+end
+
+task.spawn(function()
+    while not Hub.stopped do
+        if S.fly then
+            local hrp = getHRP()
+            local hum = getHumanoid()
+            if hrp and hum then
+                if not flyBV then
+                    flyBV = Instance.new("BodyVelocity")
+                    flyBV.Name = "BBS_FLY"
+                    flyBV.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+                    flyBV.Velocity = Vector3.zero
+                    flyBV.Parent = hrp
+                    flyBG = Instance.new("BodyGyro")
+                    flyBG.Name = "BBS_FLY"
+                    flyBG.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+                    flyBG.P = 1000
+                    flyBG.Parent = hrp
+                    hum.PlatformStand = true
+                end
+                local move = Vector3.zero
+                if UIS:IsKeyDown(Enum.KeyCode.W) then move += Camera.CFrame.LookVector end
+                if UIS:IsKeyDown(Enum.KeyCode.S) then move -= Camera.CFrame.LookVector end
+                if UIS:IsKeyDown(Enum.KeyCode.A) then move -= Camera.CFrame.RightVector end
+                if UIS:IsKeyDown(Enum.KeyCode.D) then move += Camera.CFrame.RightVector end
+                if UIS:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.new(0, 1, 0) end
+                if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.new(0, 1, 0) end
+                if move.Magnitude > 0 then move = move.Unit end
+                flyBV.Velocity = move * (S.flySpeed or 80)
+                flyBG.CFrame = Camera.CFrame
+            end
+        elseif flyBV then
+            stopFly()
+        end
+        task.wait(0.03)
+    end
+end)
+
+-- 노클립
+task.spawn(function()
+    while not Hub.stopped do
+        if S.noclip then
+            local ch = getChar()
+            if ch then
+                for _, p in ipairs(ch:GetDescendants()) do
+                    if p:IsA("BasePart") then p.CanCollide = false end
+                end
+            end
+        end
+        task.wait(0.2)
+    end
+end)
+
+-- 생존: 갓 모드(즉시 HP 0 → 부활 유도) / 보이드 방지 / 플링 방지 ---------
+local safePos = nil
+
+track(RunService.Heartbeat:Connect(function()
+    if Hub.stopped then return end
+    local ch = getChar()
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not (hum and hrp) then return end
+
+    if feature("godMode") and hum.MaxHealth > 0 and hum.Health > 0 then
+        local pct = hum.Health / hum.MaxHealth * 100
+        if pct <= (S.godHp or 99) then
+            hum.Health = 0
+        end
+    end
+
+    if hrp.Position.Y > -100 and hum.FloorMaterial ~= Enum.Material.Air then
+        safePos = hrp.Position
+    end
+
+    if feature("antiVoid") and safePos and hrp.Position.Y < (S.voidY or -300) then
+        hrp.CFrame = CFrame.new(safePos + Vector3.new(0, 5, 0))
+    end
+
+    if feature("antiFling") and hrp.AssemblyLinearVelocity.Magnitude > 900 then
+        hrp.AssemblyLinearVelocity = Vector3.zero
+    end
+end))
+
+-- 자동 아이템 줍기
+task.spawn(function()
+    while not Hub.stopped do
+        if feature("autoPickup") then
+            local hrp = getHRP()
+            local items = workspace:FindFirstChild("DroppedItems")
+            if hrp and items then
+                local origin = hrp.Position
+                for _, d in ipairs(items:GetDescendants()) do
+                    if d:IsA("BasePart") and (d.Position - origin).Magnitude < 150 then
+                        pcall(function()
+                            firetouchinterest(d, hrp, true)
+                            firetouchinterest(d, hrp, false)
+                        end)
+                    end
+                end
+            end
+        end
+        task.wait(0.4)
+    end
+end)
+
+-- 무한 점프
+track(UIS.JumpRequest:Connect(function()
+    if S.infJump then
+        local hum = getHumanoid()
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end))
+
+-- 안티 AFK
+track(LP.Idled:Connect(function()
+    if not (S.antiAfk ~= false or S.autoQuest == true) then return end
+    pcall(function()
+        if VirtualUser then
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new())
+        end
+    end)
+end))
+
+-- 자동 레디 / 스킵 / 투표
+local lastReady, lastVote = 0, 0
+
+task.spawn(function()
+    while not Hub.stopped do
+        local now = tick()
+
+        if feature("autoReady") and now - lastReady > 3 then
+            lastReady = now
+            local readyRemote = RS:FindFirstChild("GetReadyRemote")
+            if readyRemote then
+                pcall(function() readyRemote:FireServer("1", true) end)
+                local chrGui = LP.PlayerGui:FindFirstChild("ChrGUI")
+                if chrGui and chrGui.Enabled then
+                    pcall(function() readyRemote:FireServer("2", true) end)
+                end
+            end
+        end
+
+        if S.autoSkip then
+            local skipRemote = RS:FindFirstChild("SetSettingAutoSkipWave")
+            if skipRemote then pcall(function() skipRemote:FireServer(true) end) end
+        end
+
+        if feature("autoVote") then
+            local mode = S.voteMode or "Normal"
+            local voteRemote = RS:FindFirstChild("Vote")
+            if voteRemote and now - lastVote > 1.5 and isVoteCardVisible(mode) then
+                lastVote = now
+                pcall(function() voteRemote:FireServer(mode) end)
+            end
+        end
+
+        task.wait(1)
+    end
+end)
+
+-- GUI 위에서 자동 클릭 방지 --------------------------------------------------
+local hubGuiCache = nil
+local hubHitCache = {}
+local hubHitCacheAt = 0
+
+local function findHubScreenGui()
+    local function fromRoot(root)
+        if not root then return nil end
+        for _, d in ipairs(root:GetDescendants()) do
+            if d:IsA("TextLabel") and d.Text == "BBS Hub" then
+                local g = d
+                while g and not g:IsA("ScreenGui") do g = g.Parent end
+                return g
+            end
+        end
+        return nil
+    end
+    local ok, hui = pcall(gethui)
+    local g = ok and fromRoot(hui) or nil
+    if not g then g = fromRoot(game:GetService("CoreGui")) end
+    return g
+end
+
+mouseOverGui = function()
+    local m = UIS:GetMouseLocation()
+    local x, y = m.X, m.Y
+
+    local ok, objs = pcall(function()
+        return LP.PlayerGui:GetGuiObjectsAtPosition(x, y)
+    end)
+    if ok and objs then
+        for _, o in ipairs(objs) do
+            if o:IsA("GuiButton") or o:IsA("TextBox") or o:IsA("ScrollingFrame") or o.Active then
+                return true
+            end
+        end
+    end
+
+    if not hubGuiCache or not hubGuiCache.Parent then
+        hubGuiCache = findHubScreenGui()
+        hubHitCacheAt = 0
+    end
+    if hubGuiCache and hubGuiCache.Enabled then
+        if tick() - hubHitCacheAt > 1 then
+            hubHitCacheAt = tick()
+            hubHitCache = {}
+            for _, d in ipairs(hubGuiCache:GetDescendants()) do
+                if d:IsA("GuiObject") and (d:IsA("GuiButton") or d:IsA("TextBox") or d:IsA("ScrollingFrame") or d.Active) then
+                    table.insert(hubHitCache, d)
+                end
+            end
+        end
+        for _, d in ipairs(hubHitCache) do
+            if d.Parent and d.Visible then
+                local ap = d.AbsolutePosition
+                local asz = d.AbsoluteSize
+                if x >= ap.X and x <= ap.X + asz.X and y >= ap.Y and y <= ap.Y + asz.Y then
+                    return true
+                end
+            end
+        end
+    end
+
+    return false
+end
+
+Hub.mouseOverGui = mouseOverGui
+
+-- 자동 사냥 / 자동 스킬 루프 -------------------------------------------------
+local SKILL_KEYS = { "Q", "E", "R", "T", "Y", "F", "G", "H", "Z", "X", "C", "V", "B" }
+local farmState = { target = nil, tween = nil, lastClick = 0, hasTarget = false }
+
+local function sendKey(name)
+    local kc = Enum.KeyCode[name]
+    if not kc then return end
+    pcall(function() VIM:SendKeyEvent(true, kc, false, game) end)
+    task.wait(0.05)
+    pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
+end
+
+task.spawn(function()
+    while not Hub.stopped do
+        local hrp = getHRP()
+        if feature("autoFarm") and hrp then
+            local origin = hrp.Position
+            local best, bestDist = nil, math.huge
+            for _, t in ipairs(Hub.targets) do
+                if t.model.Parent and t.hum.Health > 0 then
+                    local d = (t.root.Position - origin).Magnitude
+                    if d < bestDist then
+                        best, bestDist = t, d
+                    end
+                end
+            end
+            farmState.hasTarget = best ~= nil
+            if best then
+                farmState.goalPos = best.root.Position
+                if (S.farmMode or "tween") == "teleport" then
+                    local tpos = best.root.Position
+                    local dir = origin - tpos
+                    dir = Vector3.new(dir.X, 0, dir.Z)
+                    if dir.Magnitude < 0.05 then dir = Vector3.new(1, 0, 0) end
+                    local dest = tpos + dir.Unit * 4.5
+                    dest = Vector3.new(dest.X, hrp.Position.Y, dest.Z)
+                    local drift = (Vector3.new(origin.X, 0, origin.Z) - Vector3.new(dest.X, 0, dest.Z)).Magnitude
+                    if farmState.tpTarget ~= best.model or drift > 6 then
+                        if not S.fly then
+                            hrp.CFrame = CFrame.lookAt(dest, Vector3.new(tpos.X, dest.Y, tpos.Z))
+                        end
+                        farmState.tpTarget = best.model
+                    end
+                else
+                    farmState.tpTarget = nil
+                end
+                farmState.target = best.model
+                if bestDist <= 14 then
+                    local tpos = best.root.Position
+                    if not S.fly then
+                        hrp.CFrame = CFrame.lookAt(hrp.Position, Vector3.new(tpos.X, hrp.Position.Y, tpos.Z))
+                    end
+                    if tick() - farmState.lastClick > 0.1 then
+                        farmState.lastClick = tick()
+                        doM1()
+                    end
+                end
+            else
+                farmState.target = nil
+                farmState.goalPos = nil
+                farmState.tpTarget = nil
+            end
+        else
+            farmState.hasTarget = false
+            farmState.goalPos = nil
+            farmState.tpTarget = nil
+        end
+        task.wait(0.1)
+    end
+end)
+
+-- 부드러운 이동 (Tween 모드: 매 프레임 보간)
+track(RunService.RenderStepped:Connect(function(dt)
+    if Hub.stopped then return end
+    if not feature("autoFarm") or S.fly then return end
+    if (S.farmMode or "tween") ~= "tween" then return end
+    local goal = farmState.goalPos
+    local hrp = getHRP()
+    if not (goal and hrp) then return end
+    local pos = hrp.Position
+    local flat = Vector3.new(goal.X - pos.X, 0, goal.Z - pos.Z)
+    local dist = flat.Magnitude
+    local stopDist = 4.5
+    if dist <= stopDist then
+        if not S.fly then
+            hrp.CFrame = CFrame.lookAt(pos, Vector3.new(goal.X, pos.Y, goal.Z))
+        end
+        return
+    end
+    local speed = math.max(20, S.farmSpeed or 100)
+    local step = math.min(speed * dt, dist - stopDist)
+    local newPos = pos + flat.Unit * step
+    hrp.CFrame = CFrame.lookAt(newPos, Vector3.new(goal.X, newPos.Y, goal.Z))
+    hrp.AssemblyLinearVelocity = Vector3.zero
+end))
+
+task.spawn(function()
+    while not Hub.stopped do
+        local use = feature("autoSkills")
+        if use and S.syncSkills then
+            use = feature("autoFarm") and farmState.hasTarget == true
+        end
+        if use then
+            local key = S.skillKey or "ALL"
+            if key == "ALL" then
+                for _, k in ipairs(SKILL_KEYS) do
+                    if Hub.stopped or not feature("autoSkills") then break end
+                    if S.syncSkills and not (feature("autoFarm") and farmState.hasTarget) then break end
+                    sendKey(k)
+                    task.wait(0.08)
+                end
+                task.wait(0.2)
+            else
+                sendKey(key)
+                task.wait(0.12)
+            end
+        else
+            task.wait(0.1)
+        end
+    end
+end)
+
+-- 정보 갱신
+local frames, fpsTime = 0, tick()
+
+task.spawn(function()
+    while not Hub.stopped do
+        local data = LP:FindFirstChild("_Data")
+        local money = data and data:FindFirstChild("Money") and data.Money:FindFirstChild("Moneys")
+        if money then statSet(statMoney, math.floor(money.Value)) end
+
+        local waves = LP.PlayerGui:FindFirstChild("WavesGui")
+        if waves then
+            local frame = waves:FindFirstChild("Frame")
+            if frame then
+                local act = frame:FindFirstChild("TextLabel")
+                local toilet = frame:FindFirstChild("Toilet left")
+                local timer = frame:FindFirstChild("Timer")
+                if act then
+                    local n = tonumber((act.Text:gsub("%D", "")))
+                    if n then statSet(statAct, n) end
+                end
+                if toilet then
+                    local n = tonumber((toilet.Text:gsub("%D", "")))
+                    if n then statSet(statToilet, n) end
+                end
+                if timer then
+                    local n = tonumber((timer.Text:gsub("%D", "")))
+                    if n then statSet(statTimer, n) end
+                end
+            end
+        end
+
+        frames += 1
+        if tick() - fpsTime >= 1 then
+            statSet(statFps, math.floor(frames / (tick() - fpsTime)))
+            frames, fpsTime = 0, tick()
+        end
+
+        local ping = StatsService.Network.ServerStatsItem["Data Ping"]
+        if ping then
+            local ok, v = pcall(function() return ping:GetValue() end)
+            if ok and type(v) == "number" then statSet(statPing, math.floor(v)) end
+        end
+
+        task.wait(0.5)
+    end
+end)
+
+-- 디버그 핸들 ----------------------------------------------------------------
+Hub._ui = {
+    statQuestDaily = statQuestDaily,
+    statQuestClaim = statQuestClaim,
+    statQuestHours = statQuestHours,
+    statQuestEndless = statQuestEndless,
+    questInfoText = questInfoText,
+    statMoney = statMoney,
+    statFps = statFps,
+}
+
+-- 정리 ----------------------------------------------------------------------
+function Hub.stop()
+    Hub.stopped = true
+    for _, c in ipairs(Hub.conns) do pcall(function() c:Disconnect() end) end
+    Hub.conns = {}
+    for model, obj in pairs(Hub.esp) do
+        pcall(function() if obj.hl then obj.hl:Destroy() end end)
+        pcall(function() if obj.bb then obj.bb:Destroy() end end)
+        Hub.esp[model] = nil
+    end
+    for _, d in pairs(Hub.drawings) do pcall(function() d:Remove() end) end
+    Hub.drawings = {}
+    if farmState.tween then pcall(function() farmState.tween:Cancel() end) end
+    stopFly()
+    pcall(function() window:Unload() end)
+    getgenv().__BBS_HUB = nil
+end
+
+window:Notify({
+    title = "BBS Hub 로드 완료",
+    content = "RightShift 로 메뉴 열기/닫기",
+})
