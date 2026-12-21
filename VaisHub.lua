@@ -32,6 +32,25 @@ local Hub = {
 }
 getgenv().__BBS_HUB = Hub
 
+-- 미리 require (메인 스레드에서).
+-- 이후 Heartbeat/task.spawn 스레드에서 require를 하면
+-- Instance 접근 권한(Plugin capability)이 사라져 UI Set이 실패한다.
+local QuestClientMod = (function()
+    local m = RS:FindFirstChild("QuestClient")
+    if not m then return nil end
+    local ok, q = pcall(require, m)
+    if ok and type(q) == "table" then return q end
+    return nil
+end)()
+
+local MissionCatalogMod = (function()
+    local m = RS:FindFirstChild("MissionCatalog")
+    if not m then return nil end
+    local ok, mod = pcall(require, m)
+    if ok and type(mod) == "table" then return mod end
+    return nil
+end)()
+
 local function track(c)
     table.insert(Hub.conns, c)
     return c
@@ -185,7 +204,7 @@ autoTab:CreateSection({ name = "라운드" })
 
 autoTab:CreateToggle({
     name = "자동 레디",
-    description = "매 3초 GetReadyRemote(\"1\", true). ChrGUI가 열리면 \"2\"도 전송.",
+    description = "준비 페이즈 시작 후 25초 뒤 GetReadyRemote(\"1\", true) 1회 전송. ChrGUI가 열리면 \"2\"도 전송.",
     value = false,
     callback = function(v)
         S.autoReady = v
@@ -317,6 +336,22 @@ autoTab:CreateToggle({
         S.autoVote = v
     end,
 })
+
+autoTab:CreateSection({ name = "홀드아웃 (Invasion Holdout)" })
+
+autoTab:CreateToggle({
+    name = "홀드아웃 자동 파밍",
+    description = "AstroV2 자동 투표·레디 → 900초 동안 고지대 4개 코너 회피 비행(체력 고정) → 타이머 0초 전 맵 중앙 초록 원으로 이동해 10초 추가 생존 → 결과 확인 후 반복. 기본 OFF.",
+    value = false,
+    callback = function(v)
+        S.holdoutFarm = v
+    end,
+})
+
+local statHoldoutRounds = autoTab:CreateStat({ name = "완료 라운드", value = 0 })
+local statHoldoutTokens = autoTab:CreateStat({ name = "획득 Astro Token", value = 0 })
+local statHoldoutTimer = autoTab:CreateStat({ name = "남은 타이머", value = 0 })
+local holdoutInfoText = autoTab:CreateText({ name = "홀드아웃 상태", text = "OFF" })
 
 autoTab:CreateSection({ name = "기타" })
 
@@ -764,11 +799,7 @@ local DAILY_KO = {
 }
 
 local function getQuestClient()
-    local m = RS:FindFirstChild("QuestClient")
-    if not m then return nil end
-    local ok, q = pcall(require, m)
-    if ok and type(q) == "table" then return q end
-    return nil
+    return QuestClientMod
 end
 
 local function questInvoke(action, id)
@@ -895,18 +926,8 @@ track(RunService.Heartbeat:Connect(function()
 end))
 
 -- 캐릭터 미션 엔진 ----------------------------------------------------------
-local MC = nil
-
 local function getMissionCatalog()
-    if MC then return MC end
-    local m = RS:FindFirstChild("MissionCatalog")
-    if not m then return nil end
-    local ok, mod = pcall(require, m)
-    if ok and type(mod) == "table" then
-        MC = mod
-        return mod
-    end
-    return nil
+    return MissionCatalogMod
 end
 
 local function getMissionList()
@@ -919,19 +940,23 @@ local function charMissionInfo(m)
     local mod = getMissionCatalog()
     if not mod then return nil end
     local okA, isA = pcall(function() return mod.isActive(LP, m) end)
-    if not okA then return nil end
-    local info = { active = isA, complete = false, done = 0, total = 0 }
-    if isA then
+    if not okA then return { active = false, complete = false, done = 0, total = 0, err = tostring(isA) } end
+    local info = { active = isA == true, complete = false, done = 0, total = 0 }
+    if info.active then
         local okC, isC = pcall(function() return mod.isComplete(LP, m) end)
         if okC then
-            info.complete = isC
-            if not isC then
+            info.complete = isC == true
+            if not info.complete then
                 local okP, d, t = pcall(function() return mod.missionProgress(LP, m) end)
                 if okP then
-                    info.done = d or 0
-                    info.total = t or 0
+                    info.done = tonumber(d) or 0
+                    info.total = tonumber(t) or 0
+                else
+                    info.err = tostring(d)
                 end
             end
+        else
+            info.err = tostring(isC)
         end
     end
     return info
@@ -944,24 +969,29 @@ local function refreshCharMissions()
         return
     end
     local nTotal, nActive, nReady, nDone = 0, 0, 0, 0
-    local lines = { "캐릭터 미션 " .. #mod.List .. "개" }
-    for _, m in ipairs(mod.List) do
+    local lines = { "캐릭터 미션 " .. tostring(#(mod.List or {})) .. "개" }
+    for _, m in ipairs(mod.List or {}) do
         nTotal += 1
         local info = charMissionInfo(m)
         if not info then
-            table.insert(lines, string.format("%s : ? (데이터 오류)", m.Id))
+            table.insert(lines, string.format("%s : ? (데이터 오류)", tostring(m.Id)))
+        elseif info.err and not info.active and not info.complete then
+            table.insert(lines, string.format("%s %s : ? (%s)", tostring(m.Id), tostring(m.Title), tostring(info.err)))
         elseif info.complete then
             nDone += 1
-            table.insert(lines, string.format("%s %s : 완료", m.Id, m.Title))
+            table.insert(lines, string.format("%s %s : 완료", tostring(m.Id), tostring(m.Title)))
         elseif not info.active then
-            table.insert(lines, string.format("%s %s : 미시작 (TALK TO %s)", m.Id, m.Title, tostring(m.Npc)))
+            table.insert(lines, string.format("%s %s : 미시작 (TALK TO %s)", tostring(m.Id), tostring(m.Title), tostring(m.Npc)))
         else
             nActive += 1
-            if info.total > 0 and info.done >= info.total then
+            local ready = (info.total <= 0) or (info.done >= info.total)
+            if info.err then
+                table.insert(lines, string.format("%s %s : ?/%s (Npc %s)", tostring(m.Id), tostring(m.Title), tostring(info.total), tostring(m.Npc)))
+            elseif ready then
                 nReady += 1
-                table.insert(lines, string.format("%s %s : 준비 - RETURN TO %s", m.Id, m.Title, tostring(m.Npc)))
+                table.insert(lines, string.format("%s %s : 준비 - RETURN TO %s", tostring(m.Id), tostring(m.Title), tostring(m.Npc)))
             else
-                table.insert(lines, string.format("%s %s : %d/%d (Npc %s)", m.Id, m.Title, info.done, info.total, tostring(m.Npc)))
+                table.insert(lines, string.format("%s %s : %d/%d (Npc %s)", tostring(m.Id), tostring(m.Title), info.done, info.total, tostring(m.Npc)))
             end
         end
     end
@@ -973,34 +1003,124 @@ local function refreshCharMissions()
 end
 
 -- NPC 찾기 / 말 걸기 -----------------------------------------------------
+local NPC_ALIASES = {
+    ["chief engi"] = { "chief engineer camera", "chief engi" },
+    ["engineer cctv man"] = { "engineer camera man", "engineer cctv man" },
+    ["engineer speaker man"] = { "engineer speaker man", "siren quest giver" },
+    ["scientist tv screen"] = { "scientist tv man[quest]", "scientist tv screen" },
+    ["scientist cctv man"] = { "scientist camera man", "scientist cctv man" },
+    ["energized"] = { "energized tv", "energized" },
+    ["dark amplifier"] = { "dark speakerman", "dark amplifier" },
+    ["agent mutant"] = { "agent mutant" },
+    ["mysterious camera man"] = { "mysterious camera man" },
+}
+
 local function findNpcModel(npcName)
     if not npcName then return nil end
-    local npcL = string.lower(npcName)
+    local needle = string.lower(tostring(npcName))
+    local aliases = NPC_ALIASES[needle] or { needle }
+
+    local function scoreName(nameLower)
+        if nameLower == needle then return 100 end
+        local bestA = 0
+        for _, a in ipairs(aliases) do
+            if nameLower == a then bestA = math.max(bestA, 90)
+            elseif nameLower:find(a, 1, true) or a:find(nameLower, 1, true) then bestA = math.max(bestA, 70)
+            end
+        end
+        if bestA > 0 then return bestA end
+        -- 토큰 매칭: needle의 주요 단어가 모델명에 포함되는지
+        local hits, total = 0, 0
+        for token in string.gmatch(needle, "%S+") do
+            if #token >= 3 then
+                total += 1
+                if nameLower:find(token, 1, true) then hits += 1 end
+            end
+        end
+        if total >= 2 and hits >= math.max(2, total - 1) then
+            return 40 + hits
+        end
+        return 0
+    end
+
+    local best, bestScore = nil, -1
     for _, d in ipairs(workspace:GetDescendants()) do
-        if d:IsA("Model") and string.lower(d.Name):find(npcL, 1, true) then
-            return d
+        if d:IsA("Model") then
+            local nl = string.lower(d.Name)
+            local s = scoreName(nl)
+            if s > 0 then
+                -- 프롬프트 있는 모델 우선
+                local hasPrompt = false
+                for _, c in ipairs(d:GetDescendants()) do
+                    if c:IsA("ProximityPrompt") then hasPrompt = true break end
+                end
+                local score = s + (hasPrompt and 20 or 0)
+                if score > bestScore then
+                    best, bestScore = d, score
+                    if score >= 120 then break end
+                end
+            end
         end
     end
-    return nil
+    return best
 end
 
 local function findNpcPrompt(model)
     if not model then return nil end
+    for _, d in ipairs(model:GetDescendants()) do
+        if d:IsA("ProximityPrompt") and d.Enabled then return d end
+    end
     for _, d in ipairs(model:GetDescendants()) do
         if d:IsA("ProximityPrompt") then return d end
     end
     return nil
 end
 
-local function talkToPrompt(prompt)
+local function getPromptWorldPos(prompt)
+    if not prompt then return nil end
+    local p = prompt.Parent
+    local ok, pos = pcall(function()
+        if p and p:IsA("Attachment") then return p.WorldPosition end
+        if p and p:IsA("BasePart") then return p.Position end
+        if p and p.Parent then
+            local m = p.Parent
+            if m:IsA("Model") then return m:GetPivot().Position end
+            if m:IsA("BasePart") then return m.Position end
+        end
+        if prompt.Parent and prompt.Parent.Parent and prompt.Parent.Parent:IsA("Model") then
+            return prompt.Parent.Parent:GetPivot().Position
+        end
+        return nil
+    end)
+    if ok and pos then return pos end
+    return nil
+end
+
+local function talkToPrompt(prompt, model)
     task.spawn(function()
         local ok, err = pcall(function()
             local hrp = getHRP()
             if not hrp then return end
-            local npcPos = prompt.Parent.Parent.Position
-            hrp.CFrame = CFrame.new(npcPos + Vector3.new(0, 2, -5))
+            local npcPos = getPromptWorldPos(prompt)
+            if not npcPos and model then
+                local okp, p = pcall(function() return model:GetPivot().Position end)
+                if okp then npcPos = p end
+            end
+            if npcPos then
+                hrp.CFrame = CFrame.new(npcPos + Vector3.new(0, 2, -5))
+                task.wait(0.35)
+            end
+
+            if typeof(fireproximityprompt) == "function" then
+                local okf = pcall(function() fireproximityprompt(prompt) end)
+                if okf then
+                    task.wait(0.2)
+                    return
+                end
+            end
+
             prompt:InputHoldBegin()
-            task.wait(0.3)
+            task.wait(0.35)
             prompt:InputHoldEnd()
         end)
         if not ok then
@@ -1014,18 +1134,21 @@ local lastTalk = {}
 local function autoTalkToMissions()
     local mod = getMissionCatalog()
     if not mod then return end
-    for _, m in ipairs(mod.List) do
+    for _, m in ipairs(mod.List or {}) do
         local info = charMissionInfo(m)
         if info and not info.complete then
-            local wantTalk = (not info.active) or (info.total > 0 and info.done >= info.total)
+            local ready = info.active and ((info.total <= 0) or (info.done >= info.total))
+            local wantTalk = (not info.active) or ready
             if wantTalk then
                 local last = lastTalk[m.Id]
-                if last == nil or tick() - last > 5 then
+                if last == nil or tick() - last > 6 then
                     lastTalk[m.Id] = tick()
                     local model = findNpcModel(m.Npc)
                     if model then
                         local prompt = findNpcPrompt(model)
-                        if prompt then talkToPrompt(prompt) end
+                        if prompt then
+                            talkToPrompt(prompt, model)
+                        end
                     end
                 end
             end
@@ -1461,31 +1584,59 @@ track(LP.Idled:Connect(function()
 end))
 
 -- 자동 레디 / 스킵 / 투표
-local lastReady, lastVote = 0, 0
+local lastVote = 0
+local readyPhaseActive = false
+local readyPhaseAt = 0
+local readySent = false
+local menuWasOpen = false
+local READY_DELAY = 25
 
 task.spawn(function()
     while not Hub.stopped do
         local now = tick()
+        local pg = LP.PlayerGui
 
-        if feature("autoReady") and now - lastReady > 3 then
-            lastReady = now
+        -- 준비 페이즈(로비: Play 미션 투표 GUI가 열리고 WavesGui가 꺼진 상태)
+        local playGui = pg:FindFirstChild("Play")
+        local wavesGui = pg:FindFirstChild("WavesGui")
+        local inReadyPhase = playGui ~= nil and playGui.Enabled and (wavesGui == nil or not wavesGui.Enabled)
+        if inReadyPhase and not readyPhaseActive then
+            readyPhaseActive = true
+            readyPhaseAt = now
+            readySent = false
+        elseif not inReadyPhase and readyPhaseActive then
+            readyPhaseActive = false
+        end
+
+        local holdoutOn = S.holdoutFarm == true
+        local wantReady = feature("autoReady") or holdoutOn
+        if wantReady and readyPhaseActive and not readySent and now - readyPhaseAt >= READY_DELAY then
+            readySent = true
             local readyRemote = RS:FindFirstChild("GetReadyRemote")
             if readyRemote then
                 pcall(function() readyRemote:FireServer("1", true) end)
-                local chrGui = LP.PlayerGui:FindFirstChild("ChrGUI")
-                if chrGui and chrGui.Enabled then
-                    pcall(function() readyRemote:FireServer("2", true) end)
-                end
             end
         end
+
+        local chrGui = pg:FindFirstChild("ChrGUI")
+        local menuOpen = chrGui ~= nil and chrGui.Enabled == true
+        if wantReady and menuOpen and not menuWasOpen then
+            local readyRemote = RS:FindFirstChild("GetReadyRemote")
+            if readyRemote then
+                pcall(function() readyRemote:FireServer("2", true) end)
+            end
+        end
+        menuWasOpen = menuOpen
 
         if S.autoSkip then
             local skipRemote = RS:FindFirstChild("SetSettingAutoSkipWave")
             if skipRemote then pcall(function() skipRemote:FireServer(true) end) end
         end
 
-        if feature("autoVote") then
+        if feature("autoVote") or holdoutOn then
+            -- 홀드아웃 파밍 중에는 저장된 S.voteMode 를 건드리지 않고 이번 투표만 AstroV2 로 고정.
             local mode = S.voteMode or "Normal"
+            if holdoutOn then mode = "AstroV2" end
             local voteRemote = RS:FindFirstChild("Vote")
             if voteRemote and now - lastVote > 1.5 and isVoteCardVisible(mode) then
                 lastVote = now
@@ -1569,6 +1720,21 @@ Hub.mouseOverGui = mouseOverGui
 local SKILL_KEYS = { "Q", "E", "R", "T", "Y", "F", "G", "H", "Z", "X", "C", "V", "B" }
 local farmState = { target = nil, tween = nil, lastClick = 0, hasTarget = false }
 
+-- 홀드아웃 자동 파밍 상태 (자동사냥 루프가 이 상태를 보고 양보)
+local holdoutState = {
+    phase = "idle",      -- idle / loop / center / result
+    moving = false,
+    waypoint = 1,
+    rounds = 0,
+    tokens = 0,
+    lastToken = nil,
+    protect = false,
+    platform = nil,
+    hum = nil,
+    humConn = nil,
+    resultText = "",
+}
+
 local function sendKey(name)
     local kc = Enum.KeyCode[name]
     if not kc then return end
@@ -1580,7 +1746,7 @@ end
 task.spawn(function()
     while not Hub.stopped do
         local hrp = getHRP()
-        if feature("autoFarm") and hrp then
+        if feature("autoFarm") and hrp and not holdoutState.moving then
             local origin = hrp.Position
             local best, bestDist = nil, math.huge
             for _, t in ipairs(Hub.targets) do
@@ -1687,6 +1853,252 @@ task.spawn(function()
     end
 end)
 
+-- 홀드아웃 자동 파밍 (Invasion Holdout / AstroV2) ---------------------------
+local HOLDOUT_MODE = "AstroV2"
+local HOLDOUT_POINTS = {
+    Vector3.new(-667.04, 294.55, -541.59),
+    Vector3.new(490.13, 297.22, -541.59),
+    Vector3.new(447.9, 297.11, 487.81),
+    Vector3.new(-666.23, 297.03, 487.7),
+}
+local HOLDOUT_CENTER = Vector3.new(-30.87, 2.07, -14.92)
+local HOLDOUT_FINAL_TRIGGER = 12
+local HOLDOUT_FLY_SPEED = 400
+
+local function getAstroTokens()
+    local ok, v = pcall(function()
+        local data = LP:FindFirstChild("_Data")
+        local items = data and data:FindFirstChild("Items")
+        local tok = items and items:FindFirstChild("Astro Token")
+        return tok and tonumber(tok.Value)
+    end)
+    return ok and v or nil
+end
+
+holdoutState.lastToken = getAstroTokens()
+
+local function holdoutDestroyPlatform()
+    if holdoutState.platform then
+        pcall(function() holdoutState.platform:Destroy() end)
+        holdoutState.platform = nil
+    end
+end
+
+local function holdoutGetPlatform()
+    local p = holdoutState.platform
+    if p and p.Parent then return p end
+    p = Instance.new("Part")
+    p.Name = "BBS_HoldoutPlatform"
+    p.Size = Vector3.new(8, 1, 8)
+    p.Transparency = 1
+    p.Anchored = true
+    p.CanCollide = true
+    p.CanQuery = false
+    p.CanTouch = false
+    p.CastShadow = false
+    p.Parent = workspace
+    holdoutState.platform = p
+    return p
+end
+
+local function holdoutAttachHumanoid(hum)
+    if holdoutState.hum == hum then return end
+    if holdoutState.humConn then
+        pcall(function() holdoutState.humConn:Disconnect() end)
+    end
+    holdoutState.hum = hum
+    holdoutState.humConn = hum.HealthChanged:Connect(function(h)
+        if not holdoutState.protect or S.holdoutFarm ~= true then return end
+        if hum.Parent and h > 0 and hum.Health > 0 then
+            local maxHp = hum.MaxHealth
+            if maxHp > 0 and hum.Health < maxHp then
+                hum.Health = maxHp
+            end
+        end
+    end)
+end
+
+track(RunService.RenderStepped:Connect(function(dt)
+    if Hub.stopped then return end
+    if S.holdoutFarm ~= true then
+        if holdoutState.moving or holdoutState.platform or holdoutState.phase ~= "idle" or holdoutState.protect then
+            holdoutState.phase = "idle"
+            holdoutState.moving = false
+            holdoutState.protect = false
+            holdoutDestroyPlatform()
+        end
+        return
+    end
+
+    local modeInst = workspace:FindFirstChild("Mode")
+    local waveInst = workspace:FindFirstChild("Wave")
+    local timerInst = workspace:FindFirstChild("TimerWave")
+    local modeVal = modeInst and modeInst.Value or nil
+    local waveVal = waveInst and tonumber(waveInst.Value) or 0
+    local timerVal = timerInst and tonumber(timerInst.Value) or 0
+    local inRound = modeVal == HOLDOUT_MODE and waveVal >= 1
+
+    if not inRound then
+        if holdoutState.phase ~= "idle" or holdoutState.moving or holdoutState.platform then
+            holdoutState.phase = "idle"
+            holdoutState.moving = false
+            holdoutState.protect = false
+            holdoutDestroyPlatform()
+        end
+        return
+    end
+
+    local mrGui = LP.PlayerGui:FindFirstChild("ModeResult")
+    if mrGui and mrGui.Enabled then
+        holdoutState.phase = "result"
+        holdoutState.moving = false
+        holdoutState.protect = false
+        holdoutDestroyPlatform()
+        return
+    end
+    if holdoutState.phase == "result" then
+        if timerVal > 60 then
+            holdoutState.phase = "loop"
+            holdoutState.waypoint = 1
+        else
+            holdoutState.moving = false
+            holdoutState.protect = false
+            holdoutDestroyPlatform()
+            return
+        end
+    end
+
+    if holdoutState.phase == "idle" then
+        holdoutState.phase = "loop"
+        holdoutState.waypoint = 1
+    end
+    if timerVal <= HOLDOUT_FINAL_TRIGGER then
+        holdoutState.phase = "center"
+    elseif holdoutState.phase == "center" and timerVal > HOLDOUT_FINAL_TRIGGER + 5 then
+        holdoutState.phase = "loop"
+        holdoutState.waypoint = 1
+    end
+
+    local ch = getChar()
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not (ch and hum and hrp) or hum.Health <= 0 then
+        holdoutState.moving = false
+        holdoutState.protect = true
+        return
+    end
+
+    holdoutAttachHumanoid(hum)
+    holdoutState.protect = true
+    if hum.Health < hum.MaxHealth then
+        hum.Health = hum.MaxHealth
+    end
+
+    local plat = holdoutGetPlatform()
+    local cur = hrp.Position
+    local target
+    local lock = false
+    if holdoutState.phase == "center" then
+        target = HOLDOUT_CENTER
+        if (cur - target).Magnitude <= 2 then lock = true end
+    else
+        local wp = HOLDOUT_POINTS[holdoutState.waypoint] or HOLDOUT_POINTS[1]
+        if (cur - wp).Magnitude <= 8 then
+            holdoutState.waypoint = (holdoutState.waypoint % #HOLDOUT_POINTS) + 1
+            wp = HOLDOUT_POINTS[holdoutState.waypoint]
+        end
+        target = wp
+    end
+
+    local nextPos
+    if lock then
+        nextPos = target
+    else
+        local delta = target - cur
+        local dist = delta.Magnitude
+        local step = math.min(math.max(0, HOLDOUT_FLY_SPEED * dt), dist)
+        nextPos = cur + (dist > 0.001 and delta.Unit * step or Vector3.zero)
+    end
+    plat.CFrame = CFrame.new(nextPos - Vector3.new(0, 3.5, 0))
+    hrp.CFrame = CFrame.new(nextPos)
+    hrp.AssemblyLinearVelocity = Vector3.zero
+    holdoutState.moving = true
+end))
+
+local modeResultRemote = RS:FindFirstChild("ModeResult")
+if modeResultRemote then
+    track(modeResultRemote.OnClientEvent:Connect(function(payload)
+        if type(payload) ~= "table" then return end
+        if payload.Kind ~= "Show" or payload.Mode ~= HOLDOUT_MODE or S.holdoutFarm ~= true then return end
+
+        holdoutState.phase = "result"
+        holdoutState.moving = false
+        holdoutState.protect = false
+        holdoutDestroyPlatform()
+        holdoutState.rounds += 1
+
+        local you = type(payload.You) == "table" and payload.You or nil
+        local rewards = {}
+        if you and type(you.Items) == "table" then
+            for _, it in ipairs(you.Items) do
+                if type(it) == "table" and it.Name then
+                    rewards[#rewards+1] = string.format("%s x%s", tostring(it.Name), tostring(it.Amount or 1))
+                end
+            end
+        end
+        holdoutState.resultText = string.format(
+            "최근 결과: %s%s · 보상: %s",
+            tostring(payload.Outcome or "?"),
+            you and (you.Survived and " · 생존" or " · 사망") or "",
+            #rewards > 0 and table.concat(rewards, ", ") or "없음"
+        )
+
+        task.spawn(function()
+            task.wait(1.2)
+            if S.holdoutFarm == true and modeResultRemote.Parent then
+                pcall(function() modeResultRemote:FireServer("Ready") end)
+            end
+        end)
+    end))
+end
+
+task.spawn(function()
+    local phaseKo = { idle = "대기", loop = "회피 비행", center = "중앙 초록 원 대기", result = "결과 확인" }
+    while not Hub.stopped do
+        local tok = getAstroTokens()
+        if tok ~= nil then
+            if holdoutState.lastToken == nil then
+                holdoutState.lastToken = tok
+            elseif tok > holdoutState.lastToken then
+                if S.holdoutFarm == true then
+                    holdoutState.tokens += (tok - holdoutState.lastToken)
+                end
+                holdoutState.lastToken = tok
+            elseif tok < holdoutState.lastToken then
+                holdoutState.lastToken = tok
+            end
+        end
+
+        local timerVal = tonumber(workspace.TimerWave.Value) or 0
+        statSet(statHoldoutRounds, holdoutState.rounds)
+        statSet(statHoldoutTokens, holdoutState.tokens)
+        statSet(statHoldoutTimer, math.max(0, math.floor(timerVal)))
+
+        local status
+        if S.holdoutFarm ~= true then
+            status = "OFF"
+        else
+            local modeVal = tostring(workspace.Mode.Value)
+            status = string.format("%s · 모드 %s · W%s · T%s", phaseKo[holdoutState.phase] or holdoutState.phase, modeVal, tostring(workspace.Wave.Value), tostring(math.floor(timerVal)))
+            if holdoutState.resultText ~= "" then
+                status = status .. "\n" .. holdoutState.resultText
+            end
+        end
+        textSet(holdoutInfoText, status)
+        task.wait(0.5)
+    end
+end)
+
 -- 정보 갱신
 local frames, fpsTime = 0, tick()
 
@@ -1758,6 +2170,10 @@ function Hub.stop()
     for _, d in pairs(Hub.drawings) do pcall(function() d:Remove() end) end
     Hub.drawings = {}
     if farmState.tween then pcall(function() farmState.tween:Cancel() end) end
+    if holdoutState.humConn then pcall(function() holdoutState.humConn:Disconnect() end) holdoutState.humConn = nil end
+    holdoutState.protect = false
+    holdoutState.moving = false
+    holdoutDestroyPlatform()
     stopFly()
     pcall(function() window:Unload() end)
     getgenv().__BBS_HUB = nil
