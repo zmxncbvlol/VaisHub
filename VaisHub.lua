@@ -1,7 +1,7 @@
 --[[
     BBS HUB  ·  ST : Blockade Battlefront
     UI: Rayfield Gen2
-    Tabs: 자동 / 전투 / ESP / 플레이어 / 텔레포트 / 정보
+    Tabs: 자동 / 전투 / ESP / 플레이어 / 자동사냥 / 자동퀘스트 / 정보
 ]]
 
 local Players = game:GetService("Players")
@@ -73,6 +73,9 @@ local function getHumanoid()
     return ch and ch:FindFirstChildOfClass("Humanoid")
 end
 
+-- 실제 적이 들어있는 폴더. workspace 직속 모델은 퀘스트 NPC/컷신용이라 제외.
+local ENEMY_FOLDERS = { "Living", "AstroBodys", "Toilet" }
+
 local function isEnemyModel(model)
     if not model or model == LP.Character then return false end
     if Players:GetPlayerFromCharacter(model) then return false end
@@ -80,8 +83,9 @@ local function isEnemyModel(model)
     if not hum or hum.Health <= 0 then return false end
     local parent = model.Parent
     if not parent then return false end
-    if parent == workspace then return true end
-    if parent.Name == "Living" or parent.Name == "AstroBodys" or parent.Name == "Toilet" then return true end
+    for _, name in ipairs(ENEMY_FOLDERS) do
+        if parent.Name == name then return true end
+    end
     return false
 end
 
@@ -96,12 +100,13 @@ local function collectTargets()
             end
         end
     end
-    local living = workspace:FindFirstChild("Living")
-    if living then
-        for _, c in ipairs(living:GetChildren()) do push(c) end
-    end
-    for _, c in ipairs(workspace:GetChildren()) do
-        if c:IsA("Model") then push(c) end
+    for _, name in ipairs(ENEMY_FOLDERS) do
+        local folder = workspace:FindFirstChild(name)
+        if folder then
+            for _, c in ipairs(folder:GetChildren()) do
+                if c:IsA("Model") then push(c) end
+            end
+        end
     end
     return list
 end
@@ -1175,46 +1180,6 @@ track(RunService.Heartbeat:Connect(function()
     end
 end))
 
--- 텔레포트 ------------------------------------------------------------------
-local tpTab = window:CreateTab({ name = "텔레포트", icon = 100604009889706 })
-tpTab:CreateSection({ name = "지역" })
-
-local function findPos(name)
-    local obj = workspace:FindFirstChild(name, true)
-    if not obj then return nil end
-    local ok, pos = pcall(function() return obj:GetPivot().Position end)
-    if ok then return pos end
-    local ok2, pos2 = pcall(function() return obj.Position end)
-    if ok2 then return pos2 end
-    return nil
-end
-
-local function addTpButton(label, name)
-    tpTab:CreateButton({
-        name = label,
-        callback = function()
-            local pos = findPos(name)
-            local hrp = getHRP()
-            if not pos or not hrp then
-                window:Toast({ title = "텔레포트 실패", content = name .. " 위치를 못 찾음" })
-                return
-            end
-            hrp.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
-        end,
-    })
-end
-
-addTpButton("스피커맨 기지", "Speakerman Base")
-addTpButton("TV맨 기지", "TV Man Base")
-addTpButton("로비 스피커", "Lobby Speaker")
-addTpButton("로비 TV", "Lobby TV")
-addTpButton("헬리콥터 상점", "HelicopterShop")
-addTpButton("할로윈 상점", "Halloween Shop")
-addTpButton("MrSeller", "MrSeller")
-addTpButton("사이렌 퀘스트", "Siren Quest Giver")
-addTpButton("과학자 TV맨 퀘스트", "Scientist TV Man[Quest]")
-addTpButton("에스파다 아레나", "EspadaArena")
-
 -- 정보 ----------------------------------------------------------------------
 local infoTab = window:CreateTab({ name = "정보", icon = 85925158736685 })
 infoTab:CreateSection({ name = "실시간" })
@@ -1766,11 +1731,13 @@ task.spawn(function()
                     dir = Vector3.new(dir.X, 0, dir.Z)
                     if dir.Magnitude < 0.05 then dir = Vector3.new(1, 0, 0) end
                     local dest = tpos + dir.Unit * 4.5
-                    dest = Vector3.new(dest.X, hrp.Position.Y, dest.Z)
-                    local drift = (Vector3.new(origin.X, 0, origin.Z) - Vector3.new(dest.X, 0, dest.Z)).Magnitude
-                    if farmState.tpTarget ~= best.model or drift > 6 then
+                    -- 공중 몹도 잡히도록 목표의 Y 좌표까지 같이 맞춘다.
+                    dest = Vector3.new(dest.X, tpos.Y, dest.Z)
+                    local dx, dy, dz = origin.X - dest.X, origin.Y - dest.Y, origin.Z - dest.Z
+                    local drift = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    if farmState.tpTarget ~= best.model or drift > 6 or math.abs(dy) > 1.25 then
                         if not S.fly then
-                            hrp.CFrame = CFrame.lookAt(dest, Vector3.new(tpos.X, dest.Y, tpos.Z))
+                            hrp.CFrame = CFrame.lookAt(dest, tpos)
                         end
                         farmState.tpTarget = best.model
                     end
@@ -1781,7 +1748,10 @@ task.spawn(function()
                 if bestDist <= 14 then
                     local tpos = best.root.Position
                     if not S.fly then
-                        hrp.CFrame = CFrame.lookAt(hrp.Position, Vector3.new(tpos.X, hrp.Position.Y, tpos.Z))
+                        local cur = hrp.Position
+                        if (tpos - cur).Magnitude > 0.1 then
+                            hrp.CFrame = CFrame.lookAt(cur, tpos)
+                        end
                     end
                     if tick() - farmState.lastClick > 0.1 then
                         farmState.lastClick = tick()
@@ -1811,19 +1781,21 @@ track(RunService.RenderStepped:Connect(function(dt)
     local hrp = getHRP()
     if not (goal and hrp) then return end
     local pos = hrp.Position
-    local flat = Vector3.new(goal.X - pos.X, 0, goal.Z - pos.Z)
-    local dist = flat.Magnitude
+    -- 공중 몹도 따라가도록 X/Z 뿐 아니라 Y 좌표까지 3차원으로 이동.
+    local delta = goal - pos
+    local dist = delta.Magnitude
     local stopDist = 4.5
     if dist <= stopDist then
-        if not S.fly then
-            hrp.CFrame = CFrame.lookAt(pos, Vector3.new(goal.X, pos.Y, goal.Z))
+        if dist > 0.1 then
+            hrp.CFrame = CFrame.lookAt(pos, goal)
         end
+        hrp.AssemblyLinearVelocity = Vector3.zero
         return
     end
     local speed = math.max(20, S.farmSpeed or 100)
     local step = math.min(speed * dt, dist - stopDist)
-    local newPos = pos + flat.Unit * step
-    hrp.CFrame = CFrame.lookAt(newPos, Vector3.new(goal.X, newPos.Y, goal.Z))
+    local newPos = pos + delta.Unit * step
+    hrp.CFrame = CFrame.lookAt(newPos, goal)
     hrp.AssemblyLinearVelocity = Vector3.zero
 end))
 
