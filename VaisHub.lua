@@ -557,7 +557,7 @@ farmTab:CreateToggle({ name = "자동 사냥", description = "주변 적을 자�
 
 local FARM_MODES = { ["Tween (부드럽게 이동)"] = "tween", ["Teleport (즉시 이동)"] = "teleport" }
 farmTab:CreateDropdown({ name = "이동 모드", description = "Tween은 부드럽게, Teleport는 순간이동.", options = { "Tween (부드럽게 이동)", "Teleport (즉시 이동)" }, value = "Tween (부드럽게 이동)", callback = function(v) S.farmMode = FARM_MODES[v] or "tween" end })
-farmTab:CreateSlider({ name = "이동 속도", description = "적 사이를 이동하는 속도.", range = { 20, 300 }, increment = 5, value = 100, callback = function(v) S.farmSpeed = v end })
+farmTab:CreateSlider({ name = "이동 속도", description = "적 사이를 이동하는 속도 (100~5000).", range = { 100, 5000 }, increment = 50, value = 100, callback = function(v) S.farmSpeed = v end })
 farmTab:CreateToggle({ name = "평타 신호 직접 전송", description = "마우스 클릭 대신 게임 M1과 같은 LMB 리모트를 보냄.", value = true, callback = function(v) S.directM1 = v end })
 
 farmTab:CreateSection({ name = "Skill Keybinds" })
@@ -1795,7 +1795,7 @@ track(RunService.RenderStepped:Connect(function(dt)
         hrp.AssemblyLinearVelocity = Vector3.zero
         return
     end
-    local speed = math.max(20, S.farmSpeed or 100)
+    local speed = math.clamp(S.farmSpeed or 100, 100, 5000)
     local step = math.min(speed * dt, dist - stopDist)
     hrp.CFrame = CFrame.lookAt(pos + delta.Unit * step, goal)
     hrp.AssemblyLinearVelocity = Vector3.zero
