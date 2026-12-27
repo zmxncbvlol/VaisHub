@@ -212,6 +212,68 @@ local window = Rayfield:CreateWindow({
 
 -- 상태 저장 ----------------------------------------------------------------
 local S = Hub.flags
+S.walk = S.walk or 16
+S.jump = S.jump or 50
+
+-- 속도/점프력 고정: 게임 스킬/모드가 Humanoid 속성을 되돌려도 즉시 재적용
+local moveLockConns = {}
+local moveLockHum = nil
+local moveLockBusy = false
+
+local function disconnectMoveLockSignals()
+    for _, c in ipairs(moveLockConns) do pcall(function() c:Disconnect() end) end
+    table.clear(moveLockConns)
+    moveLockHum = nil
+end
+
+local function enforceMoveLock()
+    if moveLockBusy or Hub.stopped then return end
+    moveLockBusy = true
+    local ok, err = pcall(function()
+        local hum = getHumanoid()
+        if not hum or hum.Health <= 0 then return end
+        if moveLockHum ~= hum then
+            disconnectMoveLockSignals()
+            moveLockHum = hum
+            for _, prop in ipairs({ "WalkSpeed", "JumpPower", "UseJumpPower", "JumpHeight" }) do
+                local okSig, sig = pcall(function() return hum:GetPropertyChangedSignal(prop) end)
+                if okSig and sig then
+                    local okConn, conn = pcall(function()
+                        return sig:Connect(function()
+                            if Hub.stopped then return end
+                            enforceMoveLock()
+                        end)
+                    end)
+                    if okConn and conn then table.insert(moveLockConns, conn) end
+                end
+            end
+        end
+        if S.lockWalk == true then
+            local wantWalk = tonumber(S.walk) or 16
+            if wantWalk > 0 and math.abs(hum.WalkSpeed - wantWalk) > 0.001 then
+                hum.WalkSpeed = wantWalk
+            end
+        end
+        if S.lockJump == true then
+            local wantJump = tonumber(S.jump) or 50
+            if hum.UseJumpPower ~= true then hum.UseJumpPower = true end
+            if math.abs(hum.JumpPower - wantJump) > 0.001 then hum.JumpPower = wantJump end
+        end
+    end)
+    moveLockBusy = false
+    if not ok then Hub.lastMoveLockErr = tostring(err) end
+end
+Hub.enforceMoveLock = enforceMoveLock
+
+pcall(function() RunService:UnbindFromRenderStep("BBS_MOVE_LOCK") end)
+pcall(function()
+    RunService:BindToRenderStep("BBS_MOVE_LOCK", Enum.RenderPriority.Last.Value + 1, function()
+        enforceMoveLock()
+    end)
+end)
+track(LP.CharacterAdded:Connect(function()
+    task.defer(enforceMoveLock)
+end))
 
 local function feature(key)
     return S.autoQuest == true or S[key] == true
@@ -285,9 +347,28 @@ autoTab:CreateSection({ name = "라운드" })
 
 autoTab:CreateToggle({
     name = "자동 레디",
-    description = "준비 페이즈 시작 후 25초 뒤 GetReadyRemote(\"1\", true) 1회 전송. ChrGUI가 열리면 \"2\"도 전송.",
+    description = "준비 페이즈 시작 후 25초 뒤 GetReadyRemote(\"1\", true) 전송(필요 시 재시도). ChrGUI가 열려 있으면 \"2\"도 주기적으로 전송.",
     value = false,
     callback = function(v) S.autoReady = v end,
+})
+autoTab:CreateButton({
+    name = "수동 레디 전송 (1/2)",
+    description = "지금 바로 레디 리모트(1,2 + Ready/GetReady) 강제 전송.",
+    callback = function()
+        local rem = RS:FindFirstChild("GetReadyRemote")
+        if rem and rem:IsA("RemoteEvent") then
+            pcall(function() rem:FireServer("1", true) end)
+            pcall(function() rem:FireServer("2", true) end)
+        end
+        for _, name in ipairs({"Ready", "GetReady"}) do
+            local rf = RS:FindFirstChild(name)
+            if rf and rf:IsA("RemoteFunction") then
+                pcall(function() rf:InvokeServer("1", true) end)
+                pcall(function() rf:InvokeServer("2", true) end)
+            end
+        end
+        window:Toast({ title = "레디 전송", content = "1/2 전송 시도함" })
+    end,
 })
 
 autoTab:CreateToggle({
@@ -489,14 +570,30 @@ local playerTab = window:CreateTab({ name = "플레이어", icon = 8592515873668
 playerTab:CreateSection({ name = "이동" })
 
 playerTab:CreateSlider({ name = "걷기 속도", range = { 16, 200 }, increment = 1, value = 16, callback = function(v)
+    S.walk = v
     local hum = getHumanoid()
     if hum then hum.WalkSpeed = v end
-    S.walk = v
+    enforceMoveLock()
+end })
+playerTab:CreateToggle({ name = "속도 고정", description = "스킬/게임이 속도를 되돌려도 설정한 걷기 속도를 계속 유지.", value = false, callback = function(v)
+    S.lockWalk = v
+    local hum = getHumanoid()
+    if hum then
+        if v then enforceMoveLock() else hum.WalkSpeed = 16 end
+    end
 end })
 playerTab:CreateSlider({ name = "점프력", range = { 50, 300 }, increment = 5, value = 50, callback = function(v)
+    S.jump = v
     local hum = getHumanoid()
     if hum then hum.UseJumpPower = true; hum.JumpPower = v end
-    S.jump = v
+    enforceMoveLock()
+end })
+playerTab:CreateToggle({ name = "점프력 고정", description = "설정한 점프력을 계속 유지.", value = false, callback = function(v)
+    S.lockJump = v
+    local hum = getHumanoid()
+    if hum then
+        if v then enforceMoveLock() else hum.UseJumpPower = true; hum.JumpPower = 50 end
+    end
 end })
 playerTab:CreateToggle({ name = "플라이", value = false, callback = function(v) S.fly = v end })
 playerTab:CreateSlider({ name = "플라이 속도", range = { 20, 300 }, increment = 5, value = 80, callback = function(v) S.flySpeed = v end })
@@ -557,7 +654,7 @@ farmTab:CreateToggle({ name = "자동 사냥", description = "주변 적을 자�
 
 local FARM_MODES = { ["Tween (부드럽게 이동)"] = "tween", ["Teleport (즉시 이동)"] = "teleport" }
 farmTab:CreateDropdown({ name = "이동 모드", description = "Tween은 부드럽게, Teleport는 순간이동.", options = { "Tween (부드럽게 이동)", "Teleport (즉시 이동)" }, value = "Tween (부드럽게 이동)", callback = function(v) S.farmMode = FARM_MODES[v] or "tween" end })
-farmTab:CreateSlider({ name = "이동 속도", description = "적 사이를 이동하는 속도 (100~5000).", range = { 100, 5000 }, increment = 50, value = 100, callback = function(v) S.farmSpeed = v end })
+farmTab:CreateSlider({ name = "이동 속도", description = "적 사이를 이동하는 속도.", range = { 20, 5000 }, increment = 10, value = 100, callback = function(v) S.farmSpeed = v end })
 farmTab:CreateToggle({ name = "평타 신호 직접 전송", description = "마우스 클릭 대신 게임 M1과 같은 LMB 리모트를 보냄.", value = true, callback = function(v) S.directM1 = v end })
 
 farmTab:CreateSection({ name = "Skill Keybinds" })
@@ -1120,6 +1217,7 @@ end)
 local safePos = nil
 track(RunService.Heartbeat:Connect(function()
     if Hub.stopped then return end
+    enforceMoveLock()
     local ch = getChar()
     local hum = ch and ch:FindFirstChildOfClass("Humanoid")
     local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -1169,7 +1267,7 @@ track(LP.Idled:Connect(function()
     end)
 end))
 
-local lastVote, readyPhaseActive, readyPhaseAt, readySent, menuWasOpen = 0, false, 0, false, false
+local lastVote, readyPhaseActive, readyPhaseAt, lastReady1, lastReady2, menuWasOpen = 0, false, 0, 0, 0, false
 local READY_DELAY = 25
 
 task.spawn(function()
@@ -1178,23 +1276,48 @@ task.spawn(function()
         local pg = LP.PlayerGui
         local playGui = pg:FindFirstChild("Play")
         local wavesGui = pg:FindFirstChild("WavesGui")
-        local inReadyPhase = playGui ~= nil and playGui.Enabled and (wavesGui == nil or not wavesGui.Enabled)
-        if inReadyPhase and not readyPhaseActive then readyPhaseActive = true; readyPhaseAt = now; readySent = false
-        elseif not inReadyPhase and readyPhaseActive then readyPhaseActive = false end
+        local inReadyPhase = playGui ~= nil and playGui.Enabled == true
+        if inReadyPhase and not readyPhaseActive then
+            readyPhaseActive = true
+            readyPhaseAt = now
+            lastReady1 = 0
+        elseif not inReadyPhase and readyPhaseActive then
+            readyPhaseActive = false
+            lastReady1 = 0
+        end
+
+        local function fireReady(which)
+            local rem = RS:FindFirstChild("GetReadyRemote")
+            if rem and rem:IsA("RemoteEvent") then
+                pcall(function() rem:FireServer(which, true) end)
+            end
+            -- 일부 버전 호환: RemoteFunction Ready/GetReady 도 시도
+            local rf = RS:FindFirstChild("Ready")
+            if rf and rf:IsA("RemoteFunction") then
+                pcall(function() rf:InvokeServer(which, true) end)
+            end
+            local gf = RS:FindFirstChild("GetReady")
+            if gf and gf:IsA("RemoteFunction") then
+                pcall(function() gf:InvokeServer(which, true) end)
+            end
+        end
 
         local holdoutOn = S.holdoutFarm == true
         local wantReady = feature("autoReady") or holdoutOn
-        if wantReady and readyPhaseActive and not readySent and now - readyPhaseAt >= READY_DELAY then
-            readySent = true
-            local readyRemote = RS:FindFirstChild("GetReadyRemote")
-            if readyRemote then pcall(function() readyRemote:FireServer("1", true) end) end
+        if wantReady and readyPhaseActive and now - readyPhaseAt >= READY_DELAY and now - lastReady1 >= 3 then
+            lastReady1 = now
+            fireReady("1")
         end
 
         local chrGui = pg:FindFirstChild("ChrGUI")
         local menuOpen = chrGui ~= nil and chrGui.Enabled == true
-        if wantReady and menuOpen and not menuWasOpen then
-            local readyRemote = RS:FindFirstChild("GetReadyRemote")
-            if readyRemote then pcall(function() readyRemote:FireServer("2", true) end) end
+        if wantReady and menuOpen and now - lastReady2 >= 3 then
+            lastReady2 = now
+            fireReady("2")
+            task.delay(0.15, function()
+                if Hub.stopped then return end
+                fireReady("1")
+            end)
         end
         menuWasOpen = menuOpen
 
@@ -1316,6 +1439,38 @@ do
         local sg = pg and pg:FindFirstChild("003-A")
         if sg and sg:IsA("ScreenGui") then return sg end
         return nil
+    end
+
+    local function getHeliShopPart()
+        local hs = workspace:FindFirstChild("HelicopterShop")
+        local sx = hs and hs:FindFirstChild("ShopXDD")
+        local p = sx and sx:FindFirstChild("PartForShop")
+        if p and p:IsA("BasePart") and p.Position.Magnitude > 10 then return p end
+        local handle = hs and hs:FindFirstChild("Handle")
+        if handle and handle:IsA("BasePart") and handle.Position.Magnitude > 10 then return handle end
+        return nil
+    end
+
+    local function shopMoveToHeli()
+        local hs = Hub.holdoutState
+        local fs = Hub.farmState
+        if hs and (hs.moving or hs.protect) then Hub.shopTraveling = false; return false, "홀드아웃 이동 중" end
+        local hrp = getHRP()
+        local hum = getHumanoid()
+        local part = getHeliShopPart()
+        if not part then Hub.shopTraveling = false; return false, "헬기 상점 미도착" end
+        if not (hrp and hum and hum.Health > 0) then Hub.shopTraveling = false; return false, "캐릭터 없음" end
+        local targetPos = part.Position + Vector3.new(0, 4, 0)
+        local dist = (hrp.Position - targetPos).Magnitude
+        if dist <= 12 then
+            Hub.shopTraveling = false
+            return true, "상점 근처 도착"
+        end
+        Hub.shopTraveling = true
+        hrp.CFrame = CFrame.new(targetPos)
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+        return true, "헬기 상점으로 텔레포트"
     end
 
     local function getShopFrame(sg, name)
@@ -1588,14 +1743,28 @@ do
 
                 -- 2) 상점 자동 구매
                 local sg = getShopGui()
+                local wantBuy = S.shopAutoBuy == true
+                local canShop = workspace:FindFirstChild("CanUseShop")
+                local canShopOn = canShop and canShop.Value == true
                 if S.shopAutoBuy ~= true then
+                    Hub.shopTraveling = false
                     state.shopMsg = "OFF"
                 elseif not sg then
+                    Hub.shopTraveling = false
                     state.shopMsg = "상점 GUI 없음 (003-A)"
                 elseif sg.Enabled ~= true then
-                    local canShop = workspace:FindFirstChild("CanUseShop")
-                    state.shopMsg = (canShop and canShop.Value == true) and "상점 GUI 닫힘" or "상점 범위 밖 (헬리콥터 상점으로 이동)"
+                    if canShopOn and wantBuy then
+                        local moved, msg = shopMoveToHeli()
+                        state.shopMsg = msg or "상점 범위 밖"
+                    elseif canShopOn then
+                        Hub.shopTraveling = false
+                        state.shopMsg = "상점 GUI 닫힘"
+                    else
+                        Hub.shopTraveling = false
+                        state.shopMsg = "헬기 상점 대기 중 (미도착/CanUseShop OFF)"
+                    end
                 else
+                    Hub.shopTraveling = false
                     local enabled = {}
                     for _, item in ipairs(REQ_ITEMS) do
                         if S[item.flag] == true then table.insert(enabled, item) end
@@ -1724,6 +1893,8 @@ local holdoutState = {
     phase = "idle", moving = false, waypoint = 1, rounds = 0, tokens = 0,
     lastToken = nil, protect = false, platform = nil, hum = nil, humConn = nil, resultText = "",
 }
+Hub.farmState = farmState
+Hub.holdoutState = holdoutState
 
 local function sendKey(name)
     local kc = Enum.KeyCode[name]
@@ -1737,7 +1908,7 @@ end
 task.spawn(function()
     while not Hub.stopped do
         local hrp = getHRP()
-        if feature("autoFarm") and hrp and not holdoutState.moving then
+        if feature("autoFarm") and hrp and not holdoutState.moving and not Hub.shopTraveling then
             local origin = hrp.Position
             local best, bestDist = nil, math.huge
             for _, t in ipairs(Hub.targets) do
@@ -1754,23 +1925,26 @@ task.spawn(function()
                     local dir = Vector3.new(origin.X - tpos.X, 0, origin.Z - tpos.Z)
                     if dir.Magnitude < 0.05 then dir = Vector3.new(1, 0, 0) end
                     local dest = Vector3.new((tpos + dir.Unit * 4.5).X, tpos.Y, (tpos + dir.Unit * 4.5).Z)
-                    local dx, dy, dz = origin.X - dest.X, origin.Y - dest.Y, origin.Z - dest.Z
-                    local drift = math.sqrt(dx * dx + dy * dy + dz * dz)
-                    if farmState.tpTarget ~= best.model or drift > 6 or math.abs(dy) > 1.25 then
-                        if not S.fly then hrp.CFrame = CFrame.lookAt(dest, tpos) end
-                        farmState.tpTarget = best.model
+                    if not S.fly then
+                        hrp.CFrame = CFrame.lookAt(dest, tpos)
+                        hrp.AssemblyLinearVelocity = Vector3.zero
                     end
+                    farmState.tpTarget = best.model
                 else
                     farmState.tpTarget = nil
                 end
                 farmState.target = best.model
-                if bestDist <= 14 then
+                if bestDist <= 30 then
                     local tpos = best.root.Position
                     if not S.fly then
                         local cur = hrp.Position
                         if (tpos - cur).Magnitude > 0.1 then hrp.CFrame = CFrame.lookAt(cur, tpos) end
                     end
-                    if tick() - farmState.lastClick > 0.1 then farmState.lastClick = tick(); doM1() end
+                end
+                -- 적 인식되면 평타 신호 계속 전송 (거리 조건 완화)
+                if tick() - farmState.lastClick > 0.08 then
+                    farmState.lastClick = tick()
+                    doM1()
                 end
             else
                 farmState.target = nil; farmState.goalPos = nil; farmState.tpTarget = nil
@@ -1783,7 +1957,7 @@ task.spawn(function()
 end)
 
 track(RunService.RenderStepped:Connect(function(dt)
-    if Hub.stopped or not feature("autoFarm") or S.fly or (S.farmMode or "tween") ~= "tween" then return end
+    if Hub.stopped or not feature("autoFarm") or Hub.shopTraveling or S.fly or (S.farmMode or "tween") ~= "tween" then return end
     local goal, hrp = farmState.goalPos, getHRP()
     if not (goal and hrp) then return end
     local pos = hrp.Position
@@ -1795,7 +1969,7 @@ track(RunService.RenderStepped:Connect(function(dt)
         hrp.AssemblyLinearVelocity = Vector3.zero
         return
     end
-    local speed = math.clamp(S.farmSpeed or 100, 100, 5000)
+    local speed = math.max(20, S.farmSpeed or 100)
     local step = math.min(speed * dt, dist - stopDist)
     hrp.CFrame = CFrame.lookAt(pos + delta.Unit * step, goal)
     hrp.AssemblyLinearVelocity = Vector3.zero
@@ -2006,6 +2180,8 @@ Hub._ui = {
 
 function Hub.stop()
     Hub.stopped = true
+    pcall(function() RunService:UnbindFromRenderStep("BBS_MOVE_LOCK") end)
+    disconnectMoveLockSignals()
     for _, c in ipairs(Hub.conns) do pcall(function() c:Disconnect() end) end
     Hub.conns = {}
     for model, obj in pairs(Hub.esp) do
