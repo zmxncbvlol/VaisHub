@@ -36,6 +36,7 @@ local Hub = {
     targets = {},
     esp = {},
     drawings = {},
+    shopWindow = false,
     stopped = false,
 }
 getgenv().__BBS_HUB = Hub
@@ -1454,7 +1455,7 @@ do
     local function shopMoveToHeli()
         local hs = Hub.holdoutState
         local fs = Hub.farmState
-        if hs and (hs.moving or hs.protect) then Hub.shopTraveling = false; return false, "홀드아웃 이동 중" end
+        if hs and hs.moving then Hub.shopTraveling = false; return false, "홀드아웃 이동 중" end
         local hrp = getHRP()
         local hum = getHumanoid()
         local part = getHeliShopPart()
@@ -1908,7 +1909,7 @@ end
 task.spawn(function()
     while not Hub.stopped do
         local hrp = getHRP()
-        if feature("autoFarm") and hrp and not holdoutState.moving and not Hub.shopTraveling then
+        if feature("autoFarm") and hrp and not holdoutState.moving and not Hub.shopTraveling and not Hub.shopWindow then
             local origin = hrp.Position
             local best, bestDist = nil, math.huge
             for _, t in ipairs(Hub.targets) do
@@ -1957,7 +1958,7 @@ task.spawn(function()
 end)
 
 track(RunService.RenderStepped:Connect(function(dt)
-    if Hub.stopped or not feature("autoFarm") or Hub.shopTraveling or S.fly or (S.farmMode or "tween") ~= "tween" then return end
+    if Hub.stopped or not feature("autoFarm") or Hub.shopTraveling or Hub.shopWindow or S.fly or (S.farmMode or "tween") ~= "tween" then return end
     local goal, hrp = farmState.goalPos, getHRP()
     if not (goal and hrp) then return end
     local pos = hrp.Position
@@ -2045,6 +2046,7 @@ end
 track(RunService.RenderStepped:Connect(function(dt)
     if Hub.stopped then return end
     if S.holdoutFarm ~= true then
+        Hub.shopWindow = false
         if holdoutState.moving or holdoutState.platform or holdoutState.phase ~= "idle" or holdoutState.protect then
             holdoutState.phase = "idle"; holdoutState.moving = false; holdoutState.protect = false; holdoutDestroyPlatform()
         end
@@ -2055,6 +2057,7 @@ track(RunService.RenderStepped:Connect(function(dt)
     local waveVal = waveInst and tonumber(waveInst.Value) or 0
     local timerVal = timerInst and tonumber(timerInst.Value) or 0
     if not (modeVal == HOLDOUT_MODE and waveVal >= 1) then
+        Hub.shopWindow = false
         if holdoutState.phase ~= "idle" or holdoutState.moving or holdoutState.platform then
             holdoutState.phase = "idle"; holdoutState.moving = false; holdoutState.protect = false; holdoutDestroyPlatform()
         end
@@ -2062,13 +2065,29 @@ track(RunService.RenderStepped:Connect(function(dt)
     end
     local mrGui = LP.PlayerGui:FindFirstChild("ModeResult")
     if mrGui and mrGui.Enabled then
+        Hub.shopWindow = false
         holdoutState.phase = "result"; holdoutState.moving = false; holdoutState.protect = false; holdoutDestroyPlatform(); return
     end
     if holdoutState.phase == "result" then
         if timerVal > 60 then holdoutState.phase = "loop"; holdoutState.waypoint = 1
-        else holdoutState.moving = false; holdoutState.protect = false; holdoutDestroyPlatform(); return end
+        else Hub.shopWindow = false; holdoutState.moving = false; holdoutState.protect = false; holdoutDestroyPlatform(); return end
     end
     if holdoutState.phase == "idle" then holdoutState.phase = "loop"; holdoutState.waypoint = 1 end
+
+    -- 웨이브 사이 헬기 상점 창: 자동 구매 중이면 홀드아웃 비행을 멈추고 상점으로 이동하게 둔다
+    if S.shopAutoBuy == true then
+        local cusInst = workspace:FindFirstChild("CanUseShop")
+        local sgGui = LP.PlayerGui:FindFirstChild("003-A")
+        if (cusInst and cusInst.Value == true) or (sgGui and sgGui.Enabled == true) then
+            Hub.shopWindow = true
+            holdoutState.moving = false
+            holdoutState.protect = true
+            holdoutDestroyPlatform()
+            return
+        end
+    end
+    Hub.shopWindow = false
+
     if timerVal <= HOLDOUT_FINAL_TRIGGER then holdoutState.phase = "center"
     elseif holdoutState.phase == "center" and timerVal > HOLDOUT_FINAL_TRIGGER + 5 then holdoutState.phase = "loop"; holdoutState.waypoint = 1 end
 
